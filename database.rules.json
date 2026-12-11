@@ -1,0 +1,60 @@
+{
+  "rules": {
+    "app_update": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'",
+      ".validate": "newData.hasChildren(['versionName', 'versionCode', 'apkUrl'])",
+      "versionName": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+      },
+      "versionCode": {
+        ".validate": "newData.isNumber() && newData.val() > 0"
+      },
+      "apkUrl": {
+        ".validate": "newData.isString() && newData.val().beginsWith('https://')"
+      },
+      "changelog": {
+        ".validate": "newData.isString() && newData.val().length <= 2000"
+      },
+      "forceUpdate": {
+        ".validate": "newData.isBoolean()"
+      },
+      "updatedAt": {
+        ".validate": "newData.isNumber()"
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "users": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'anbuselvan1613@gmail.com')"
+      }
+    },
+    "chats": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "groups": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "calls": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "reports": {
+      ".read": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'",
+      ".write": "auth != null"
+    },
+    "banned": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'"
+    },
+    "lockdown": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'"
+    }
+  }
+}
