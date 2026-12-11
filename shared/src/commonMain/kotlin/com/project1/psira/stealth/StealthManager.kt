@@ -1,0 +1,99 @@
+package com.project1.psira.stealth
+
+data class StealthLogic(
+    val id: String,
+    val name: String,
+    val description: String,
+    val guide: String,
+    val defaultPass: String,
+    val defaultGateway: String,
+    val hint: String,
+    val iconName: String = "clock"
+)
+
+object StealthManager {
+    val LOGICS = listOf(
+        StealthLogic(
+            "CLOCK",
+            "Analog Clock",
+            "A realistic clock. Move the hands to a secret time and tap the center to unlock.",
+            "1. Move the clock hands to your secret time.\n2. Tap the center button to unlock the app.\n3. Hold the center button to open settings.",
+            "02:35",
+            "12:00",
+            "HH:MM",
+            "clock"
+        ),
+        StealthLogic(
+            "CALCULATOR",
+            "Calculator",
+            "A fully working scientific calculator. A hidden equation acts as your secret key.",
+            "1. Type your secret equation on the calculator.\n2. Press [ = ] to open the app.\n3. Type your settings equation and press [ = ] to open settings.",
+            "9999",
+            "7777",
+            "4-8 Digits",
+            "calculator"
+        ),
+        StealthLogic(
+            "NOTEPAD",
+            "Diary & Notes",
+            "A personal diary app. Saving a specific secret word in an entry will unlock the app.",
+            "1. Type your secret password into a diary entry (Title or Body).\n2. Press 'Save' to open the app.\n3. Typing your settings password and pressing Save opens settings.",
+            "vault",
+            "settings",
+            "Any word",
+            "notepad"
+        ),
+        StealthLogic(
+            "RECORDER",
+            "Voice Memos",
+            "A voice memo recorder. Long pressing the record button a specific number of times unlocks the vault.",
+            "1. Long press the RED Record button a specific number of times.\n2. Example: 5 long presses for App, 10 long presses for Settings.",
+            "5",
+            "10",
+            "Long Press Count",
+            "recorder"
+        ),
+        StealthLogic(
+            "CALENDAR",
+            "Day Planner",
+            "A daily planner. Picking a secret date acts as a key to open the app.",
+            "1. Select your secret date on the planner calendar.\n2. Use a different secret date to open Settings.",
+            "01-01",
+            "12-25",
+            "DD-MM",
+            "calendar"
+        ),
+        StealthLogic(
+            "WEATHER",
+            "Currency",
+            "A live currency exchange rate app. Tapping the refresh icon multiple times unlocks the vault.",
+            "1. Tap the refresh icon a specific number of times.\n2. Sequence: 5 taps for App, 10 for Settings.",
+            "5",
+            "10",
+            "Tap Count",
+            "weather"
+        ),
+        StealthLogic(
+            "CONVERTER",
+            "Unit Converter",
+            "A unit conversion tool. Entering a secret 'magic' number unlocks the app.",
+            "1. Enter your secret number in the value box.\n2. Tap the convert button to unlock.",
+            "99.9",
+            "00.0",
+            "Number",
+            "converter"
+        ),
+        StealthLogic(
+            "GAME",
+            "Retro Arcade",
+            "Playable games (2048, Retro Snake, Space Defense). Tap the top title 4 times to unlock.",
+            "1. Play 2048, Retro Snake, or Space Defense.\n2. Tap the top arcade title 4 times to reveal the unlock prompt.",
+            "2048",
+            "7777",
+            "4 Taps / PIN",
+            "game"
+        )
+    )
+
+    fun getLogic(id: String): StealthLogic? = LOGICS.find { it.id == id }
+}

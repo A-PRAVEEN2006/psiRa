@@ -58,43 +58,35 @@ open class DisguiseActivity : BaseActivity() {
             return
         }
 
-        // ── 2. Rate-limit gate — block if currently locked out ────────────────
-        if (RateLimiter.isLockedOut(this)) {
-            val remaining = RateLimiter.getRemainingLockoutSeconds(this)
-            vibrate(80)
-            // Minimal toast — avoids breaking the disguise UI while still signalling
-            Toast.makeText(this, "⏳ ${remaining}s", Toast.LENGTH_SHORT).show()
-            return
-        }
-
         val appSecret  = StealthManager.getPass(this, id).replace("×", "*").replace("÷", "/")
         val gateSecret = StealthManager.getGateway(this, id).replace("×", "*").replace("÷", "/")
 
-        // ── 3. Secret match ───────────────────────────────────────────────────
-        when {
-            normalizedInput == appSecret -> {
-                RateLimiter.resetAttempts(this)
-                unlock(false)
+        // ── 2 & 3. Rate-limit gate + secret evaluation via :shared StealthUnlockEvaluator ──
+        val outcome = com.project1.psira.stealth.StealthUnlockEvaluator.evaluate(
+            rawInput = normalizedInput,
+            appSecret = appSecret,
+            gateSecret = gateSecret,
+            isLockedOut = RateLimiter.isLockedOut(this),
+            remainingLockoutSeconds = RateLimiter.getRemainingLockoutSeconds(this),
+            onResetAttempts = { RateLimiter.resetAttempts(this) },
+            onRecordFailedAttempt = { RateLimiter.recordFailedAttempt(this) },
+            getRemainingAfterLock = { RateLimiter.getRemainingLockoutSeconds(this) }
+        )
+
+        when (outcome) {
+            is com.project1.psira.stealth.StealthUnlockEvaluator.UnlockOutcome.LockedOut -> {
+                vibrate(80)
+                Toast.makeText(this, "⏳ ${outcome.remainingSeconds}s", Toast.LENGTH_SHORT).show()
             }
-            normalizedInput == gateSecret -> {
-                RateLimiter.resetAttempts(this)
-                unlock(true)
-            }
-            else -> {
-                // Only count as a failed unlock attempt if the input is intentionally short.
-                // This prevents normal Notepad diary entries (long body text) from
-                // incrementing the counter and eventually locking out the real owner.
-                val isLikelyUnlockAttempt = input.length <= 30
-                if (isLikelyUnlockAttempt && input.isNotEmpty()) {
-                    val justLocked = RateLimiter.recordFailedAttempt(this)
-                    if (justLocked) {
-                        val remaining = RateLimiter.getRemainingLockoutSeconds(this)
-                        vibrate(120)
-                        Toast.makeText(this, "⏳ ${remaining}s", Toast.LENGTH_SHORT).show()
-                    }
-                    // else: silent fail — preserves the disguise's credibility
+            com.project1.psira.stealth.StealthUnlockEvaluator.UnlockOutcome.UnlockApp -> unlock(false)
+            com.project1.psira.stealth.StealthUnlockEvaluator.UnlockOutcome.UnlockGateSettings -> unlock(true)
+            is com.project1.psira.stealth.StealthUnlockEvaluator.UnlockOutcome.FailedAttempt -> {
+                if (outcome.justLocked) {
+                    vibrate(120)
+                    Toast.makeText(this, "⏳ ${outcome.remainingSeconds}s", Toast.LENGTH_SHORT).show()
                 }
             }
+            com.project1.psira.stealth.StealthUnlockEvaluator.UnlockOutcome.Ignored -> Unit
         }
     }
 

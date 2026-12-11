@@ -260,14 +260,20 @@ class MediaVaultActivity : AppCompatActivity() {
     }
 
     private fun exportItem(item: VaultMediaItem) {
+        val vaultRepo = com.project1.psira.data.VaultRepository()
         uiScope.launch {
-            val success = withContext(Dispatchers.IO) {
-                MediaVaultManager.exportToGallery(this@MediaVaultActivity, item)
+            val result = withContext(Dispatchers.IO) {
+                vaultRepo.exportToGallery(this@MediaVaultActivity, item)
             }
-            if (success) {
+            result.onSuccess {
                 Toast.makeText(this@MediaVaultActivity, "Exported to Pictures/Movies", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this@MediaVaultActivity, "Export failed", Toast.LENGTH_SHORT).show()
+            }.onFailure { err ->
+                PsiRaErrorDialogs.showDialog(
+                    this@MediaVaultActivity,
+                    err,
+                    actionLabel = "Retry",
+                    onAction = { exportItem(item) }
+                )
             }
         }
     }

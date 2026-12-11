@@ -198,20 +198,28 @@ class DirectChatActivity : BaseActivity() {
             }
         )
 
-        val btnVoiceCall = findViewById<ImageButton>(R.id.btnVoiceCall)
-        btnVoiceCall.setOnClickListener {
+        val startOutgoingCall = { callType: String ->
             val callRef = FirebaseDatabase.getInstance().getReference("calls").child(targetUid!!)
             val callData = mapOf(
                 "callerUid" to myUid,
                 "callerName" to (FirebaseAuth.getInstance().currentUser?.displayName ?: "Unknown Agent"),
-                "status" to "calling"
+                "status" to "calling",
+                "callType" to callType
             )
             callRef.setValue(callData)
             val intent = Intent(this, CallActivity::class.java)
             intent.putExtra("TARGET_NAME", displayName)
             intent.putExtra("TARGET_UID", targetUid)
             intent.putExtra("CALL_MODE", "OUTGOING")
+            intent.putExtra("CALL_TYPE", callType)
             startActivity(intent)
+        }
+
+        findViewById<ImageButton>(R.id.btnVoiceCall).setOnClickListener {
+            startOutgoingCall("voice")
+        }
+        findViewById<ImageButton>(R.id.btnVideoCall).setOnClickListener {
+            startOutgoingCall("video")
         }
 
         val channelName = if (myUid < targetUid!!) "${myUid}_$targetUid" else "${targetUid}_${myUid}"

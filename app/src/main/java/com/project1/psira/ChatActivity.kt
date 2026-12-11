@@ -375,10 +375,16 @@ class ChatActivity : BaseActivity() {
                 replyToText = replySnippet
             )
             db.push().setValue(msg).addOnFailureListener { e ->
-                 Toast.makeText(this, "Transmission failed: ${e.message}", Toast.LENGTH_LONG).show()
+                PsiRaErrorDialogs.showDialog(
+                    this,
+                    com.project1.psira.data.AndroidErrorMapper.map(e)
+                )
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "Encryption failure: ${e.message}", Toast.LENGTH_LONG).show()
+            PsiRaErrorDialogs.showDialog(
+                this,
+                com.project1.psira.error.PsiRaError.DecryptionFailed(e.message)
+            )
         }
     }
 

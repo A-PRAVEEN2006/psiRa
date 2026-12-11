@@ -39,10 +39,11 @@ object CallManager {
                 val status = snapshot.child("status").getValue(String::class.java)
                 val callerUid = snapshot.child("callerUid").getValue(String::class.java)
                 val callerName = snapshot.child("callerName").getValue(String::class.java)
+                val callType = snapshot.child("callType").getValue(String::class.java) ?: "voice"
 
                 if (status == "calling" && callerUid != null && callerName != null && callerUid != lastCallCallerUid) {
                     lastCallCallerUid = callerUid
-                    showInAppIncomingCall(callerUid, callerName)
+                    showInAppIncomingCall(callerUid, callerName, callType)
                 }
             }
             override fun onCancelled(error: DatabaseError) {}
@@ -54,7 +55,7 @@ object CallManager {
         currentContext = context
     }
 
-    private fun showInAppIncomingCall(callerUid: String, callerName: String) {
+    private fun showInAppIncomingCall(callerUid: String, callerName: String, callType: String) {
         val ctx = currentContext as? AppCompatActivity ?: return
 
         ctx.runOnUiThread {
@@ -66,6 +67,8 @@ object CallManager {
 
             val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_incoming_call, null)
             view.findViewById<TextView>(R.id.tvIncomingCallerName).text = callerName
+            view.findViewById<TextView>(R.id.tvIncomingLabel).text =
+                if (callType == "video") "📹 INCOMING SECURE VIDEO CALL" else "⚡ INCOMING SECURE SIGNAL"
 
             // ACCEPT
             view.findViewById<ImageButton>(R.id.btnAcceptIncoming).setOnClickListener {
@@ -81,6 +84,7 @@ object CallManager {
                     putExtra("TARGET_NAME", callerName)
                     putExtra("CALLER_UID", callerUid)
                     putExtra("CALL_MODE", "INCOMING")
+                    putExtra("CALL_TYPE", callType)
                     putExtra("ALREADY_ACCEPTED", true)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }

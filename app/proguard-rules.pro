@@ -23,5 +23,16 @@
     @com.google.firebase.database.IgnoreExtraProperties *;
     @com.google.firebase.database.PropertyName *;
 }
--keep class com.project1.psira.** { *; }
+-keep class com.project1.psira.model.** { *; }
+-keep class com.project1.psira.User { *; }
+-keep class com.project1.psira.Message { *; }
+-keep class com.project1.psira.Group { *; }
+-keep class com.project1.psira.Note { *; }
+-keep class com.project1.psira.Report { *; }
+-keep class com.project1.psira.VaultMediaItem { *; }
+-keep class com.project1.psira.BluetoothMessage { *; }
 -keep class com.google.firebase.** { *; }
+-keep class io.getstream.webrtc.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**
+-dontwarn io.ktor.**

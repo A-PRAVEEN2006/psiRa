@@ -13,11 +13,19 @@ class WebRTCClient(
     private val context: Context,
     private val myUid: String,
     private val targetUid: String,
-    private val listener: WebRTCListener
+    private val listener: WebRTCListener,
+    private val isVideoCall: Boolean = false,
+    private val localRenderer: SurfaceViewRenderer? = null,
+    private val remoteRenderer: SurfaceViewRenderer? = null
 ) {
     interface WebRTCListener {
         fun onCallReady()
         fun onCallEnded()
+        fun onCallError(error: com.project1.psira.error.PsiRaError) {}
+    }
+
+    companion object {
+        private val factoryInitialized = java.util.concurrent.atomic.AtomicBoolean(false)
     }
 
     private val db = FirebaseDatabase.getInstance()
@@ -28,6 +36,12 @@ class WebRTCClient(
     private var peerConnection: PeerConnection? = null
     private var localAudioTrack: AudioTrack? = null
     private var audioSource: AudioSource? = null
+    private var eglBase: EglBase? = null
+    private var videoCapturer: VideoCapturer? = null
+    private var videoSource: VideoSource? = null
+    private var surfaceTextureHelper: SurfaceTextureHelper? = null
+    private var localVideoTrack: VideoTrack? = null
+    private var remoteVideoTrack: VideoTrack? = null
 
     private var isLocalDescriptionSet = false
     private var isRemoteDescriptionSet = false
@@ -41,16 +55,36 @@ class WebRTCClient(
 
     init {
         initPeerConnectionFactory(context)
+        if (isVideoCall) {
+            eglBase = EglBase.create()
+            initVideoRenderers()
+        }
         peerConnectionFactory = createPeerConnectionFactory()
         peerConnection = createPeerConnection()
     }
 
+    private fun initVideoRenderers() {
+        val eglContext = eglBase?.eglBaseContext ?: return
+        remoteRenderer?.apply {
+            init(eglContext, null)
+            setEnableHardwareScaler(true)
+        }
+        localRenderer?.apply {
+            init(eglContext, null)
+            setMirror(true)
+            setZOrderMediaOverlay(true)
+            setEnableHardwareScaler(true)
+        }
+    }
+
     private fun initPeerConnectionFactory(context: Context) {
-        val options = PeerConnectionFactory.InitializationOptions.builder(context)
-            .setEnableInternalTracer(true)
-            .setFieldTrials("WebRTC-H264HighProfile/Enabled/")
-            .createInitializationOptions()
-        PeerConnectionFactory.initialize(options)
+        if (factoryInitialized.compareAndSet(false, true)) {
+            val options = PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
+                .setEnableInternalTracer(true)
+                .setFieldTrials("WebRTC-H264HighProfile/Enabled/")
+                .createInitializationOptions()
+            PeerConnectionFactory.initialize(options)
+        }
     }
 
     private fun createPeerConnectionFactory(): PeerConnectionFactory {
@@ -62,15 +96,39 @@ class WebRTCClient(
         audioDeviceModule.setMicrophoneMute(false)
         audioDeviceModule.setSpeakerMute(false)
 
-        return PeerConnectionFactory.builder()
+        val builder = PeerConnectionFactory.builder()
             .setAudioDeviceModule(audioDeviceModule)
             .setOptions(PeerConnectionFactory.Options())
-            .createPeerConnectionFactory()
+
+        if (isVideoCall && eglBase != null) {
+            val eglContext = eglBase!!.eglBaseContext
+            builder
+                .setVideoEncoderFactory(DefaultVideoEncoderFactory(eglContext, true, true))
+                .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglContext))
+        }
+
+        return builder.createPeerConnectionFactory()
     }
 
     private fun createPeerConnection(): PeerConnection? {
         val iceServers = ArrayList<PeerConnection.IceServer>()
+        // Voice calls use Firebase signaling + Google STUN; Oracle STUN/TURN is reserved for Video calls
         iceServers.add(PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer())
+        if (isVideoCall) {
+            iceServers.add(PeerConnection.IceServer.builder("stun:132.226.120.167:3478").createIceServer())
+            iceServers.add(
+                PeerConnection.IceServer.builder("turn:132.226.120.167:3478")
+                    .setUsername("psira")
+                    .setPassword("94aa22dcea59f05adf0e9380fb663ee3")
+                    .createIceServer()
+            )
+            iceServers.add(
+                PeerConnection.IceServer.builder("turn:132.226.120.167:3478?transport=tcp")
+                    .setUsername("psira")
+                    .setPassword("94aa22dcea59f05adf0e9380fb663ee3")
+                    .createIceServer()
+            )
+        }
 
         val rtcConfig = PeerConnection.RTCConfiguration(iceServers)
         rtcConfig.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
@@ -88,10 +146,16 @@ class WebRTCClient(
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) {}
             override fun onSignalingChange(state: PeerConnection.SignalingState?) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
-                if (state == PeerConnection.IceConnectionState.CONNECTED) {
-                    listener.onCallReady()
-                } else if (state == PeerConnection.IceConnectionState.DISCONNECTED || state == PeerConnection.IceConnectionState.CLOSED) {
-                    listener.onCallEnded()
+                when (state) {
+                    PeerConnection.IceConnectionState.CONNECTED -> listener.onCallReady()
+                    PeerConnection.IceConnectionState.FAILED -> {
+                        listener.onCallError(
+                            com.project1.psira.error.PsiRaError.CallSetupFailed("ICE connection failed")
+                        )
+                    }
+                    PeerConnection.IceConnectionState.DISCONNECTED,
+                    PeerConnection.IceConnectionState.CLOSED -> listener.onCallEnded()
+                    else -> Unit
                 }
             }
             override fun onIceConnectionReceivingChange(p0: Boolean) {}
@@ -106,11 +170,63 @@ class WebRTCClient(
                     track.setEnabled(true)
                     track.setVolume(1.0)
                     (context as? android.app.Activity)?.runOnUiThread {
-                        android.widget.Toast.makeText(context, "Secure Voice Stream Active", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(
+                            context,
+                            if (isVideoCall) "Secure Video Stream Active" else "Secure Voice Stream Active",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } else if (track is VideoTrack && isVideoCall) {
+                    track.setEnabled(true)
+                    remoteVideoTrack = track
+                    (context as? android.app.Activity)?.runOnUiThread {
+                        remoteRenderer?.let { track.addSink(it) }
                     }
                 }
             }
         })
+    }
+
+    private fun createCameraCapturer(): VideoCapturer? {
+        val enumerator: CameraEnumerator = if (Camera2Enumerator.isSupported(context)) {
+            Camera2Enumerator(context)
+        } else {
+            Camera1Enumerator(false)
+        }
+        val deviceNames = enumerator.deviceNames
+        // Prefer front camera first
+        for (name in deviceNames) {
+            if (enumerator.isFrontFacing(name)) {
+                enumerator.createCapturer(name, null)?.let { return it }
+            }
+        }
+        for (name in deviceNames) {
+            if (!enumerator.isFrontFacing(name)) {
+                enumerator.createCapturer(name, null)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun startLocalVideo() {
+        val eglContext = eglBase?.eglBaseContext ?: return
+        val capturer = createCameraCapturer() ?: run {
+            showToast("Camera unavailable")
+            return
+        }
+        videoCapturer = capturer
+        surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", eglContext)
+        videoSource = peerConnectionFactory?.createVideoSource(capturer.isScreencast)
+        capturer.initialize(surfaceTextureHelper, context, videoSource?.capturerObserver)
+        try {
+            capturer.startCapture(640, 480, 30)
+        } catch (e: Exception) {
+            showToast("Camera capture error: ${e.message}")
+        }
+        localVideoTrack = peerConnectionFactory?.createVideoTrack("102", videoSource)
+        localVideoTrack?.setEnabled(true)
+        localRenderer?.let { localVideoTrack?.addSink(it) }
+        peerConnection?.addTrack(localVideoTrack)
     }
 
     fun startCall() {
@@ -118,8 +234,15 @@ class WebRTCClient(
         localAudioTrack = peerConnectionFactory?.createAudioTrack("101", audioSource)
         peerConnection?.addTrack(localAudioTrack)
 
+        if (isVideoCall) {
+            startLocalVideo()
+        }
+
         val mediaConstraints = MediaConstraints()
         mediaConstraints.mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+        if (isVideoCall) {
+            mediaConstraints.mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "true"))
+        }
 
         peerConnection?.createOffer(object : SdpObserver {
             override fun onCreateSuccess(sdp: SessionDescription) {
@@ -146,6 +269,10 @@ class WebRTCClient(
         audioSource = peerConnectionFactory?.createAudioSource(MediaConstraints())
         localAudioTrack = peerConnectionFactory?.createAudioTrack("101", audioSource)
         peerConnection?.addTrack(localAudioTrack)
+
+        if (isVideoCall) {
+            startLocalVideo()
+        }
 
         listenForOffer()
         listenForIceCandidates(targetUid)
@@ -176,6 +303,9 @@ class WebRTCClient(
     private fun createAnswer() {
         val mediaConstraints = MediaConstraints()
         mediaConstraints.mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+        if (isVideoCall) {
+            mediaConstraints.mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "true"))
+        }
 
         peerConnection?.createAnswer(object : SdpObserver {
             override fun onCreateSuccess(sdp: SessionDescription) {
@@ -225,30 +355,46 @@ class WebRTCClient(
                 val sdp = snapshot.child("sdp").getValue(String::class.java) ?: return
                 
                 val candidate = IceCandidate(sdpMid, sdpMLineIndex, sdp)
-                if (isRemoteDescriptionSet) {
-                    peerConnection?.addIceCandidate(candidate)
-                } else {
-                    iceCandidateQueue.add(candidate)
+                synchronized(iceCandidateQueue) {
+                    if (isRemoteDescriptionSet) {
+                        peerConnection?.addIceCandidate(candidate)
+                    } else {
+                        iceCandidateQueue.add(candidate)
+                    }
                 }
             }
             override fun onChildChanged(p0: DataSnapshot, p1: String?) {}
             override fun onChildRemoved(p0: DataSnapshot) {}
             override fun onChildMoved(p0: DataSnapshot, p1: String?) {}
-            override fun onCancelled(p0: DatabaseError) { showToast("ICE Handshake Interrupted") }
+            override fun onCancelled(p0: DatabaseError) {
+                listener.onCallError(
+                    com.project1.psira.error.PsiRaError.CallSetupFailed("ICE signaling cancelled: ${p0.message}")
+                )
+            }
         }
         db.getReference("calls").child(remoteUid).child("iceCandidates").addChildEventListener(iceListener!!)
     }
 
 
     private fun drainIceCandidates() {
-        for (candidate in iceCandidateQueue) {
-            peerConnection?.addIceCandidate(candidate)
+        synchronized(iceCandidateQueue) {
+            for (candidate in iceCandidateQueue) {
+                peerConnection?.addIceCandidate(candidate)
+            }
+            iceCandidateQueue.clear()
         }
-        iceCandidateQueue.clear()
     }
 
     fun toggleMute(isMuted: Boolean) {
         localAudioTrack?.setEnabled(!isMuted)
+    }
+
+    fun toggleVideo(isCameraOff: Boolean) {
+        localVideoTrack?.setEnabled(!isCameraOff)
+    }
+
+    fun switchCamera() {
+        (videoCapturer as? CameraVideoCapturer)?.switchCamera(null)
     }
 
     private var offerListener: ValueEventListener? = null
@@ -260,9 +406,24 @@ class WebRTCClient(
         answerListener?.let { signalingRef.child("answer").removeEventListener(it) }
         iceListener?.let { db.getReference("calls").child(targetUid).child("iceCandidates").removeEventListener(it) }
         
+        try {
+            videoCapturer?.stopCapture()
+        } catch (_: Exception) {}
+        videoCapturer?.dispose()
+        videoCapturer = null
+        videoSource?.dispose()
+        videoSource = null
+        surfaceTextureHelper?.dispose()
+        surfaceTextureHelper = null
+
+        localRenderer?.release()
+        remoteRenderer?.release()
+
         peerConnection?.close()
         peerConnectionFactory?.dispose()
         audioSource?.dispose()
+        eglBase?.release()
+        eglBase = null
         
         isLocalDescriptionSet = false
         isRemoteDescriptionSet = false

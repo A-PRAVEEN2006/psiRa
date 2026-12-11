@@ -12,6 +12,24 @@
         android:background="@drawable/bg_god_gradient"
         android:alpha="0.25" />
 
+    <!-- Full-screen Remote Video Renderer (Video Call Only) -->
+    <org.webrtc.SurfaceViewRenderer
+        android:id="@+id/remoteVideoView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <!-- Local Picture-in-Picture Video Renderer (Video Call Only) -->
+    <org.webrtc.SurfaceViewRenderer
+        android:id="@+id/localVideoView"
+        android:layout_width="110dp"
+        android:layout_height="155dp"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="48dp"
+        android:layout_marginEnd="16dp"
+        android:visibility="gone" />
+
     <!-- ── TOP ENCRYPTION SECURITY BANNER ── -->
     <LinearLayout
         android:id="@+id/layoutCallSecurity"
@@ -62,6 +80,7 @@
 
     <!-- ── CENTER: CALLER AVATAR & CALL TELEMETRY ── -->
     <LinearLayout
+        android:id="@+id/layoutCallerCenter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
@@ -259,6 +278,62 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="Speaker"
+                android:textColor="#B0BEC5"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Toggle Camera Button Column (Video Call Only) -->
+        <LinearLayout
+            android:id="@+id/layoutToggleVideo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/btnToggleVideo"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_circle_dark"
+                android:contentDescription="Toggle Camera"
+                android:src="@android:drawable/ic_menu_camera"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Camera"
+                android:textColor="#B0BEC5"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Switch Camera Button Column (Video Call Only) -->
+        <LinearLayout
+            android:id="@+id/layoutSwitchCamera"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/btnSwitchCamera"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_circle_dark"
+                android:contentDescription="Flip Camera"
+                android:src="@android:drawable/ic_menu_rotate"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Flip"
                 android:textColor="#B0BEC5"
                 android:textSize="11sp" />
         </LinearLayout>
