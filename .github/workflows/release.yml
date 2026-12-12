@@ -1,9 +1,6 @@
 name: PsiRa Automated Release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       changelog:
@@ -48,31 +45,31 @@ jobs:
           echo "version_code=${VCODE}" >> $GITHUB_OUTPUT
           echo "tag=${TAG}" >> $GITHUB_OUTPUT
 
-      - name: Build Debug & Release APKs
-        run: ./gradlew :app:assembleDebug :app:assembleRelease --console=plain
+      - name: Build Release APK
+        run: ./gradlew :app:assembleRelease --console=plain
 
-      - name: Package APK (sign release if keystore secret is set, else use debug APK)
+      - name: Sign Release APK
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          OUT_APK="psiRa-${{ steps.meta.outputs.tag }}.apk"
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > release.jks
-            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-            "$APKSIGNER" sign \
-              --ks release.jks \
-              --ks-pass "pass:${KEYSTORE_PASS}" \
-              --ks-key-alias "${KEY_ALIAS}" \
-              --key-pass "pass:${KEY_PASS}" \
-              --out "$OUT_APK" \
-              app/build/outputs/apk/release/app-release-unsigned.apk
-            rm -f release.jks
-          else
-            cp app/build/outputs/apk/debug/app-debug.apk "$OUT_APK"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "ERROR: RELEASE_KEYSTORE_BASE64 secret is not set. Refusing to publish an ephemerally-signed APK."
+            exit 1
           fi
+          OUT_APK="psiRa-${{ steps.meta.outputs.tag }}.apk"
+          echo "$KEYSTORE_B64" | base64 -d > release.jks
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" sign \
+            --ks release.jks \
+            --ks-pass "pass:${KEYSTORE_PASS}" \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --key-pass "pass:${KEY_PASS}" \
+            --out "$OUT_APK" \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          rm -f release.jks
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
