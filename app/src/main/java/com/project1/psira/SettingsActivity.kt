@@ -137,7 +137,7 @@ class SettingsActivity : BaseActivity() {
         }
         btnLogicConfig.setOnClickListener { 
             val activeCloak = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
-                .getString("ACTIVE_CLOAK", "CALCULATOR")?.uppercase() ?: "CALCULATOR"
+                .getString("CLOAK_TYPE", "CLOCK")?.uppercase() ?: "CLOCK"
             val intent = Intent(this, StealthDetailActivity::class.java)
             intent.putExtra("LOGIC_ID", activeCloak)
             startActivity(intent)
@@ -531,7 +531,7 @@ class SettingsActivity : BaseActivity() {
         val sharedPref = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
 
         // 1. Cloak Disguise Badge
-        val currentCloak = sharedPref.getString("ACTIVE_CLOAK", "CALCULATOR")?.uppercase() ?: "CALCULATOR"
+        val currentCloak = sharedPref.getString("CLOAK_TYPE", "CLOCK")?.uppercase() ?: "CLOCK"
         tvCloakActiveValue?.text = currentCloak
 
         // 2. Logic Config Badge
@@ -585,13 +585,13 @@ class SettingsActivity : BaseActivity() {
 
     private fun showAbout() {
         val about = """
-            PsiRa | Enclave Build v3.5.4
+            PsiRa | Enclave Build v3.7.0
             ----------------------------
             THE SPECTRE ENCLAVE:
             Military-grade, zero-trace end-to-end encrypted communication enclave.
             
             8-MODULE DECOY ENGINE:
-            Camouflage Disguises: Clock, Calculator, Diary, Voice Memos, Day Planner, Currency Rates, Unit Converter, and 3-Game Retro Arcade (2048, Snake, Space Defense).
+            Camouflage Disguises: Clock, Calculator, Diary, Voice Memos, Day Planner, Currency Rates, Unit Converter, and Pulse Games (Block Blast & Brick Breaker).
             
             DEEP SPACE SCIENCE ENGINE:
             • Sun-Earth L2 Lagrange Orbital Anchor
@@ -638,7 +638,7 @@ class SettingsActivity : BaseActivity() {
             5. DAY PLANNER: Tap your secret date on the planner calendar.
             6. CURRENCY: Tap the refresh icon your secret number of times.
             7. UNIT CONVERTER: Enter your secret number and tap the convert button.
-            8. RETRO ARCADE: Tap the arcade title header 4 times to unlock operator verification.
+            8. PULSE GAMES: Tap the studio header title 4 times to unlock verification.
             
             BYPASS LIMIT: After 10 auto-entries, the disguise forces manual verification.
         """.trimIndent()

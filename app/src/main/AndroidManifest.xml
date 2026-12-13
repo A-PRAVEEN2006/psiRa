@@ -149,7 +149,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@drawable/ic_cloak_game"
-            android:label="Retro Arcade"
+            android:label="Pulse Games"
             android:targetActivity=".DisguiseActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

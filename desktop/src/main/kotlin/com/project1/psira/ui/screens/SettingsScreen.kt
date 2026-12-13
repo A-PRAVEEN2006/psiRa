@@ -427,7 +427,7 @@ fun SettingsScreen(
                             5. DAY PLANNER: Select secret date on the calendar (default: 01-01).
                             6. CURRENCY: Tap the refresh icon secret number of times (default: 5).
                             7. UNIT CONVERTER: Enter secret number (default: 99.9) and tap convert.
-                            8. RETRO ARCADE: Tap the arcade title header 4 times to unlock operator prompt.
+                            8. PULSE GAMES: Tap the studio header title 4 times to unlock verification.
                         """.trimIndent(),
                         color = Color(0xFFD0D0E0),
                         fontSize = 12.sp,

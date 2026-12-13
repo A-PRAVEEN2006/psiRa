@@ -85,9 +85,9 @@ object StealthManager {
         ),
         StealthLogic(
             "GAME",
-            "Retro Arcade",
-            "Playable games (2048, Retro Snake, Space Defense). Tap the top title 4 times to unlock.",
-            "1. Play 2048, Retro Snake, or Space Defense.\n2. Tap the top arcade title 4 times to reveal the unlock prompt.",
+            "Pulse Games",
+            "Playable Block Blast and Brick Breaker games. Tap the top studio title 4 times to unlock.",
+            "1. Play Block Blast or Brick Breaker.\n2. Tap the top studio title 4 times to reveal the unlock prompt.",
             "2048",
             "7777",
             "4 Taps / PIN",
