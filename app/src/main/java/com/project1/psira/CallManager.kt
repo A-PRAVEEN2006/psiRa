@@ -74,21 +74,23 @@ object CallManager {
             view.findViewById<ImageButton>(R.id.btnAcceptIncoming).setOnClickListener {
                 bottomSheet.dismiss()
                 activeBottomSheet = null
-                // Update call status in Firebase
+                val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@setOnClickListener
+                // Update call status in Firebase, then launch CallActivity
                 FirebaseDatabase.getInstance()
                     .getReference("calls")
-                    .child(FirebaseAuth.getInstance().currentUser?.uid ?: return@setOnClickListener)
+                    .child(uid)
                     .child("status").setValue("accepted")
-                // Launch CallActivity
-                val intent = Intent(ctx, CallActivity::class.java).apply {
-                    putExtra("TARGET_NAME", callerName)
-                    putExtra("CALLER_UID", callerUid)
-                    putExtra("CALL_MODE", "INCOMING")
-                    putExtra("CALL_TYPE", callType)
-                    putExtra("ALREADY_ACCEPTED", true)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                ctx.startActivity(intent)
+                    .addOnCompleteListener {
+                        val intent = Intent(ctx, CallActivity::class.java).apply {
+                            putExtra("TARGET_NAME", callerName)
+                            putExtra("CALLER_UID", callerUid)
+                            putExtra("CALL_MODE", "INCOMING")
+                            putExtra("CALL_TYPE", callType)
+                            putExtra("ALREADY_ACCEPTED", true)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        ctx.startActivity(intent)
+                    }
             }
 
             // DECLINE

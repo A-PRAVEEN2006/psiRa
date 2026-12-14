@@ -11,8 +11,8 @@ android {
         applicationId = "com.project1.psira"
         minSdk = 26
         targetSdk = 34
-        versionCode = 345
-        versionName = "3.7.0"
+        versionCode = 346
+        versionName = "3.7.1"
         multiDexEnabled = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -56,4 +56,7 @@ dependencies {
     // Private Media Vault
     implementation("androidx.media3:media3-exoplayer:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
+
+    // QR Code Scanner for Link Web Device
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

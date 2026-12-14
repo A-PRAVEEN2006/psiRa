@@ -28,11 +28,56 @@
     },
     "users": {
       ".read": "auth != null",
+      ".indexOn": ["agentId", "email"],
       "$uid": {
         ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'anbuselvan1613@gmail.com')"
       }
     },
+    "user_direct_chats": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null"
+      }
+    },
+    "direct_messages": {
+      "$channelId": {
+        ".read": "auth != null && $channelId.contains(auth.uid)",
+        ".write": "auth != null && $channelId.contains(auth.uid)"
+      }
+    },
+    "presence": {
+      "$channelId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "user_inbox": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null"
+      }
+    },
+    "user_vault": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "user_groups": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null"
+      }
+    },
     "chats": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "messages": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "global_protocol": {
       ".read": "auth != null",
       ".write": "auth != null"
     },
@@ -52,9 +97,27 @@
       ".read": "auth != null",
       ".write": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'"
     },
+    "banned_nodes": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'"
+    },
     "lockdown": {
       ".read": "auth != null",
       ".write": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'"
+    },
+    "network_status": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'anbuselvan1613@gmail.com'"
+    },
+    "qr_pairing": {
+      "$sessionId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "$channel": {
+      ".read": "auth != null && $channel.beginsWith('group_')",
+      ".write": "auth != null && $channel.beginsWith('group_')"
     }
   }
 }

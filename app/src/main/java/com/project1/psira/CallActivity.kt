@@ -46,6 +46,9 @@ class CallActivity : AppCompatActivity() {
     private lateinit var remoteVideoView: SurfaceViewRenderer
     private lateinit var localVideoView: SurfaceViewRenderer
 
+    private var pulseAnimatorSet: android.animation.AnimatorSet? = null
+    private var outgoingCallListener: ValueEventListener? = null
+    private var incomingCallListener: ValueEventListener? = null
     private val timerHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val timerRunnable = object : Runnable {
         override fun run() {
@@ -112,7 +115,9 @@ class CallActivity : AppCompatActivity() {
             // Show a waiting state and request permission
             tvStatus.text = if (isVideoCall) "Requesting Camera & Microphone Access..." else "Requesting Microphone Access..."
             layoutAcceptCall.visibility = View.GONE
-            btnEnd.setOnClickListener { terminateCall() }
+            btnEnd.setOnClickListener {
+                if (isCallActive) terminateCall() else finish()
+            }
             val perms = if (isVideoCall) {
                 arrayOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.CAMERA)
             } else {
@@ -126,13 +131,14 @@ class CallActivity : AppCompatActivity() {
         val scaleX = android.animation.ObjectAnimator.ofFloat(viewAvatarPulse, "scaleX", 1.0f, 1.25f, 1.0f)
         val scaleY = android.animation.ObjectAnimator.ofFloat(viewAvatarPulse, "scaleY", 1.0f, 1.25f, 1.0f)
         val alpha = android.animation.ObjectAnimator.ofFloat(viewAvatarPulse, "alpha", 0.4f, 0.8f, 0.4f)
-        android.animation.AnimatorSet().apply {
+        pulseAnimatorSet?.cancel()
+        pulseAnimatorSet = android.animation.AnimatorSet().apply {
             playTogether(scaleX, scaleY, alpha)
             duration = 2000
             interpolator = android.view.animation.AccelerateDecelerateInterpolator()
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
-                    if (isCallActive || !isFinishing) {
+                    if (isCallActive && !isFinishing && !isDestroyed) {
                         start()
                     }
                 }
@@ -218,10 +224,10 @@ class CallActivity : AppCompatActivity() {
                 }
                 override fun onCallEnded() {
                     runOnUiThread {
+                        if (!isCallActive) return@runOnUiThread
                         tvStatus.text = "Connection Terminated"
                         tvStatus.setTextColor(android.graphics.Color.parseColor("#FF5252"))
-                        android.os.Handler(android.os.Looper.getMainLooper())
-                            .postDelayed({ terminateCall() }, 1000)
+                        timerHandler.postDelayed({ terminateCall() }, 800)
                     }
                 }
                 override fun onCallError(error: com.project1.psira.error.PsiRaError) {
@@ -247,31 +253,34 @@ class CallActivity : AppCompatActivity() {
             layoutAcceptCall.visibility = View.GONE
 
             var hasStarted = false
-            db.getReference("calls").child(targetUid)
-                .addValueEventListener(object : ValueEventListener {
-                    override fun onDataChange(snapshot: DataSnapshot) {
-                        if (!isCallActive) return
-                        val status = snapshot.child("status").getValue(String::class.java)
-                        when {
-                            status == "accepted" && !hasStarted -> {
-                                hasStarted = true
-                                tvStatus.text = "Syncing Node..."
-                                rtcClient?.startCall()
-                            }
-                            status == "rejected" || !snapshot.exists() -> {
-                                tvStatus.text = "Call Rejected / Unavailable"
-                                android.os.Handler(android.os.Looper.getMainLooper())
-                                    .postDelayed({ terminateCall() }, 1500)
-                            }
+            var sawCallNode = false
+            outgoingCallListener = object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    if (!isCallActive) return
+                    if (snapshot.exists()) {
+                        sawCallNode = true
+                    }
+                    val status = snapshot.child("status").getValue(String::class.java)
+                    when {
+                        status == "accepted" && !hasStarted -> {
+                            hasStarted = true
+                            tvStatus.text = "Syncing Node..."
+                            rtcClient?.startCall()
+                        }
+                        status == "rejected" || (sawCallNode && !snapshot.exists()) -> {
+                            tvStatus.text = "Call Rejected / Unavailable"
+                            timerHandler.postDelayed({ terminateCall() }, 1200)
                         }
                     }
-                    override fun onCancelled(error: DatabaseError) {
-                        com.project1.psira.error.PsiRaLogger.warn(
-                            "CallActivity",
-                            "Outgoing call listener cancelled: ${error.message}"
-                        )
-                    }
-                })
+                }
+                override fun onCancelled(error: DatabaseError) {
+                    com.project1.psira.error.PsiRaLogger.warn(
+                        "CallActivity",
+                        "Outgoing call listener cancelled: ${error.message}"
+                    )
+                }
+            }
+            db.getReference("calls").child(targetUid).addValueEventListener(outgoingCallListener!!)
 
             btnEnd.setOnClickListener { terminateCall() }
 
@@ -298,7 +307,7 @@ class CallActivity : AppCompatActivity() {
             }
 
             // If caller cancels or call node disappears — auto-close
-            myCallRef.addValueEventListener(object : ValueEventListener {
+            incomingCallListener = object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     if (!isCallActive) return
                     if (!snapshot.exists()) terminateCall()
@@ -309,7 +318,8 @@ class CallActivity : AppCompatActivity() {
                         "Incoming call listener cancelled: ${error.message}"
                     )
                 }
-            })
+            }
+            myCallRef.addValueEventListener(incomingCallListener!!)
 
             btnEnd.setOnClickListener { terminateCall() }
         }
@@ -357,6 +367,13 @@ class CallActivity : AppCompatActivity() {
         if (!isCallActive) return
         isCallActive = false
         timerHandler.removeCallbacksAndMessages(null)
+        pulseAnimatorSet?.cancel()
+        pulseAnimatorSet = null
+
+        outgoingCallListener?.let { db.getReference("calls").child(targetUid).removeEventListener(it) }
+        outgoingCallListener = null
+        incomingCallListener?.let { db.getReference("calls").child(myUid).removeEventListener(it) }
+        incomingCallListener = null
 
         val timestamp = System.currentTimeMillis()
         val duration = if (callConnectedTime > 0L) {
@@ -372,10 +389,21 @@ class CallActivity : AppCompatActivity() {
         val logUid = if (callMode == "OUTGOING") targetUid else callerUid
         CallHistoryActivity.saveCallLog(this, targetName, logUid, timestamp, duration, type)
 
-        audioManager.mode = android.media.AudioManager.MODE_NORMAL
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.isSpeakerphoneOn = false
+            }
+            audioManager.isMicrophoneMute = false
+            audioManager.mode = android.media.AudioManager.MODE_NORMAL
+        } catch (_: Exception) {}
+
         val nodeUid = if (callMode == "OUTGOING") targetUid else myUid
         db.getReference("calls").child(nodeUid).removeValue()
         rtcClient?.close()
+        rtcClient = null
         CallService.stop(this)
         CallServiceBridge.endCallCallback = null
         CallServiceBridge.muteCallback = null
@@ -383,11 +411,15 @@ class CallActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        timerHandler.removeCallbacksAndMessages(null)
+        pulseAnimatorSet?.cancel()
+        pulseAnimatorSet = null
         super.onDestroy()
         if (isCallActive) {
             terminateCall()
         } else {
             rtcClient?.close()
+            rtcClient = null
         }
     }
 }

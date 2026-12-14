@@ -34,6 +34,7 @@ class WebRTCClient(
 
     private var peerConnectionFactory: PeerConnectionFactory? = null
     private var peerConnection: PeerConnection? = null
+    private var audioDeviceModule: JavaAudioDeviceModule? = null
     private var localAudioTrack: AudioTrack? = null
     private var audioSource: AudioSource? = null
     private var eglBase: EglBase? = null
@@ -46,6 +47,13 @@ class WebRTCClient(
     private var isLocalDescriptionSet = false
     private var isRemoteDescriptionSet = false
     private val iceCandidateQueue = ArrayList<IceCandidate>()
+    private val isClosed = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val disconnectGraceRunnable = Runnable {
+        if (!isClosed.get()) {
+            listener.onCallEnded()
+        }
+    }
 
     private fun showToast(msg: String) {
         (context as? android.app.Activity)?.runOnUiThread {
@@ -88,16 +96,17 @@ class WebRTCClient(
     }
 
     private fun createPeerConnectionFactory(): PeerConnectionFactory {
-        val audioDeviceModule = JavaAudioDeviceModule.builder(context)
+        val adm = JavaAudioDeviceModule.builder(context)
             .setUseHardwareAcousticEchoCanceler(true)
             .setUseHardwareNoiseSuppressor(true)
             .createAudioDeviceModule()
-            
-        audioDeviceModule.setMicrophoneMute(false)
-        audioDeviceModule.setSpeakerMute(false)
+        audioDeviceModule = adm
+
+        adm.setMicrophoneMute(false)
+        adm.setSpeakerMute(false)
 
         val builder = PeerConnectionFactory.builder()
-            .setAudioDeviceModule(audioDeviceModule)
+            .setAudioDeviceModule(adm)
             .setOptions(PeerConnectionFactory.Options())
 
         if (isVideoCall && eglBase != null) {
@@ -146,15 +155,28 @@ class WebRTCClient(
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) {}
             override fun onSignalingChange(state: PeerConnection.SignalingState?) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
+                if (isClosed.get()) return
                 when (state) {
-                    PeerConnection.IceConnectionState.CONNECTED -> listener.onCallReady()
+                    PeerConnection.IceConnectionState.CONNECTED,
+                    PeerConnection.IceConnectionState.COMPLETED -> {
+                        mainHandler.removeCallbacks(disconnectGraceRunnable)
+                        listener.onCallReady()
+                    }
                     PeerConnection.IceConnectionState.FAILED -> {
+                        mainHandler.removeCallbacks(disconnectGraceRunnable)
                         listener.onCallError(
                             com.project1.psira.error.PsiRaError.CallSetupFailed("ICE connection failed")
                         )
                     }
-                    PeerConnection.IceConnectionState.DISCONNECTED,
-                    PeerConnection.IceConnectionState.CLOSED -> listener.onCallEnded()
+                    PeerConnection.IceConnectionState.DISCONNECTED -> {
+                        // Allow transient ICE drops (e.g. Wi-Fi/5G handoff) 6s to recover before ending
+                        mainHandler.removeCallbacks(disconnectGraceRunnable)
+                        mainHandler.postDelayed(disconnectGraceRunnable, 6000L)
+                    }
+                    PeerConnection.IceConnectionState.CLOSED -> {
+                        mainHandler.removeCallbacks(disconnectGraceRunnable)
+                        listener.onCallEnded()
+                    }
                     else -> Unit
                 }
             }
@@ -402,32 +424,58 @@ class WebRTCClient(
     private var iceListener: com.google.firebase.database.ChildEventListener? = null
 
     fun close() {
+        if (!isClosed.compareAndSet(false, true)) return
+
+        mainHandler.removeCallbacks(disconnectGraceRunnable)
         offerListener?.let { mySignalingRef.child("offer").removeEventListener(it) }
         answerListener?.let { signalingRef.child("answer").removeEventListener(it) }
         iceListener?.let { db.getReference("calls").child(targetUid).child("iceCandidates").removeEventListener(it) }
-        
-        try {
-            videoCapturer?.stopCapture()
-        } catch (_: Exception) {}
-        videoCapturer?.dispose()
-        videoCapturer = null
-        videoSource?.dispose()
-        videoSource = null
-        surfaceTextureHelper?.dispose()
-        surfaceTextureHelper = null
+        offerListener = null
+        answerListener = null
+        iceListener = null
 
-        localRenderer?.release()
-        remoteRenderer?.release()
+        val capturer = videoCapturer; videoCapturer = null
+        val vSource = videoSource; videoSource = null
+        val texHelper = surfaceTextureHelper; surfaceTextureHelper = null
+        val lTrack = localVideoTrack; localVideoTrack = null
+        val rTrack = remoteVideoTrack; remoteVideoTrack = null
+        val lAudio = localAudioTrack; localAudioTrack = null
+        val aSource = audioSource; audioSource = null
+        val pc = peerConnection; peerConnection = null
+        val adm = audioDeviceModule; audioDeviceModule = null
+        val pcf = peerConnectionFactory; peerConnectionFactory = null
+        val egl = eglBase; eglBase = null
 
-        peerConnection?.close()
-        peerConnectionFactory?.dispose()
-        audioSource?.dispose()
-        eglBase?.release()
-        eglBase = null
-        
+        // Detach and release SurfaceViewRenderers cleanly on UI thread without blocking on native teardown
+        mainHandler.post {
+            try { localRenderer?.let { lTrack?.removeSink(it) } } catch (_: Exception) {}
+            try { remoteRenderer?.let { rTrack?.removeSink(it) } } catch (_: Exception) {}
+            try { localRenderer?.release() } catch (_: Exception) {}
+            try { remoteRenderer?.release() } catch (_: Exception) {}
+        }
+
         isLocalDescriptionSet = false
         isRemoteDescriptionSet = false
-        iceCandidateQueue.clear()
+        synchronized(iceCandidateQueue) { iceCandidateQueue.clear() }
+
+        // Offload blocking Camera2/WebRTC/EGL native disposal off the main thread so the app stays responsive
+        val teardownExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        teardownExecutor.execute {
+            try { capturer?.stopCapture() } catch (_: Exception) {}
+            try { capturer?.dispose() } catch (_: Exception) {}
+            try { lTrack?.setEnabled(false) } catch (_: Exception) {}
+            try { rTrack?.setEnabled(false) } catch (_: Exception) {}
+            try { lAudio?.setEnabled(false) } catch (_: Exception) {}
+            try { vSource?.dispose() } catch (_: Exception) {}
+            try { texHelper?.dispose() } catch (_: Exception) {}
+            try { aSource?.dispose() } catch (_: Exception) {}
+            try { pc?.close() } catch (_: Exception) {}
+            try { pc?.dispose() } catch (_: Exception) {}
+            try { adm?.release() } catch (_: Exception) {}
+            try { pcf?.dispose() } catch (_: Exception) {}
+            try { egl?.release() } catch (_: Exception) {}
+            teardownExecutor.shutdown()
+        }
     }
 
 }

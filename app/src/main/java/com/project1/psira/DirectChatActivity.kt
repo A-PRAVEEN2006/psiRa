@@ -207,12 +207,17 @@ class DirectChatActivity : BaseActivity() {
                 "callType" to callType
             )
             callRef.setValue(callData)
-            val intent = Intent(this, CallActivity::class.java)
-            intent.putExtra("TARGET_NAME", displayName)
-            intent.putExtra("TARGET_UID", targetUid)
-            intent.putExtra("CALL_MODE", "OUTGOING")
-            intent.putExtra("CALL_TYPE", callType)
-            startActivity(intent)
+                .addOnSuccessListener {
+                    val intent = Intent(this, CallActivity::class.java)
+                    intent.putExtra("TARGET_NAME", displayName)
+                    intent.putExtra("TARGET_UID", targetUid)
+                    intent.putExtra("CALL_MODE", "OUTGOING")
+                    intent.putExtra("CALL_TYPE", callType)
+                    startActivity(intent)
+                }
+                .addOnFailureListener { e ->
+                    Toast.makeText(this, "Call setup failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
         }
 
         findViewById<ImageButton>(R.id.btnVoiceCall).setOnClickListener {
