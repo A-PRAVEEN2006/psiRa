@@ -323,4 +323,46 @@ object ECDHKeyManager {
     fun clearCache() {
         sharedKeyCache.clear()
     }
+
+    /**
+     * Returns this device's P-256 private key as Base64-encoded PKCS#8 bytes.
+     * Ensures keys are initialized if not already present.
+     */
+    fun getOwnPrivateKeyPkcs8B64(context: Context): String {
+        initializeKeys(context)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val privEnc = prefs.getString(PREF_PRIV_KEY, null)
+            ?: throw IllegalStateException("No private key found. Call initializeKeys() first.")
+        return AESEncryption.decrypt(privEnc)
+    }
+
+    /**
+     * Generates an ephemeral P-256 ECDH keypair, derives a SHA-256 AES-256-GCM key
+     * with [webEphPubSpkiB64], and encrypts this device's PKCS#8 Base64 private key.
+     *
+     * @return Pair(androidEphPubSpkiB64, encryptedPrivateKeyB64)
+     */
+    fun encryptPrivateKeyForWebPairing(
+        context: Context,
+        webEphPubSpkiB64: String
+    ): Pair<String, String> {
+        val privB64 = getOwnPrivateKeyPkcs8B64(context)
+        val webPubKey = decodePublicKey(webEphPubSpkiB64)
+
+        val ephKeyPair = KeyPairGenerator.getInstance("EC").apply {
+            initialize(ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair()
+
+        val agreement = KeyAgreement.getInstance("ECDH")
+        agreement.init(ephKeyPair.private)
+        agreement.doPhase(webPubKey, true)
+        val rawSecret = agreement.generateSecret()
+
+        val aesBytes = MessageDigest.getInstance("SHA-256").digest(rawSecret)
+        val aesKey = SecretKeySpec(aesBytes, "AES")
+
+        val encryptedKeyB64 = AESEncryption.encryptWithKey(privB64, aesKey)
+        val androidEphPubB64 = Base64.encodeToString(ephKeyPair.public.encoded, Base64.NO_WRAP)
+        return Pair(androidEphPubB64, encryptedKeyB64)
+    }
 }

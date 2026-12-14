@@ -27,4 +27,3 @@ dependencyResolutionManagement {
 rootProject.name = "psiRa"
 include(":app")
 include(":shared")
-include(":desktop")

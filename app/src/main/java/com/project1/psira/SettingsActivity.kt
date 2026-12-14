@@ -44,6 +44,7 @@ class SettingsActivity : BaseActivity() {
         val btnAbout          = findViewById<View>(R.id.btnAbout)
         val btnCheckUpdates   = findViewById<View>(R.id.btnCheckUpdates)
         val btnPrivateVault   = findViewById<View>(R.id.btnPrivateVault)
+        val btnLinkWebDevice  = findViewById<View>(R.id.btnLinkWebDevice)
         val btnNotifCamouflage= findViewById<View>(R.id.btnNotifCamouflage)
         val tvNotifCamouflageValue = findViewById<TextView>(R.id.tvNotifCamouflageValue)
 
@@ -193,6 +194,9 @@ class SettingsActivity : BaseActivity() {
                 title       = "Private Media Vault",
                 subtitle    = "Authenticate to access your encrypted media"
             )
+        }
+        btnLinkWebDevice?.setOnClickListener {
+            startActivity(Intent(this, LinkWebActivity::class.java))
         }
     }
 

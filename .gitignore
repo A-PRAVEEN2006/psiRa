@@ -48,3 +48,8 @@ Thumbs.db
 # Python files
 __pycache__/
 *.pyc
+
+# Web (React / Vite)
+node_modules/
+dist/
+*.tsbuildinfo

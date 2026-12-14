@@ -23,14 +23,33 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run Shared KMP Unit Tests
-        run: ./gradlew :shared:desktopTest --console=plain
+        run: ./gradlew :shared:jvmTest --console=plain
 
       - name: Run Android Unit Tests
         run: ./gradlew :app:testDebugUnitTest --console=plain
 
-      - name: Compile Desktop App
-        run: ./gradlew :desktop:compileKotlin --console=plain
-
       - name: Build Android Debug APK
         if: ${{ hashFiles('app/google-services.json') != '' }}
         run: ./gradlew :app:assembleDebug --console=plain
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm install
+
+      - name: Run Web Unit Tests
+        working-directory: web
+        run: npm test
+
+      - name: Build Web App
+        working-directory: web
+        run: npm run build
