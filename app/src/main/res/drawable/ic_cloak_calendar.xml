@@ -5,27 +5,28 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background -->
+    <!-- Calendar card foreground (transparent outer background) -->
     <path
-        android:fillColor="#F8FAFC"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#CBD5E1"
+        android:strokeWidth="1.8"
+        android:pathData="M10,10 L38,10 C39.7,10 41,11.3 41,13 L41,38 C41,39.7 39.7,41 38,41 L10,41 C8.3,41 7,39.7 7,38 L7,13 C7,11.3 8.3,10 10,10 Z" />
 
-    <!-- Red calendar header -->
+    <!-- Crimson header -->
     <path
         android:fillColor="#EF4444"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,17 L4,17 L4,14 C4,8.5 8.5,4 14,4 Z" />
+        android:pathData="M10,10 L38,10 C39.7,10 41,11.3 41,13 L41,19 L7,19 L7,13 C7,11.3 8.3,10 10,10 Z" />
 
     <!-- Binder rings -->
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.2"
+        android:strokeColor="#64748B"
+        android:strokeWidth="2.8"
         android:strokeLineCap="round"
-        android:pathData="M16,9.5 L16,13.5 M32,9.5 L32,13.5" />
+        android:pathData="M16,6.5 L16,12.5 M32,6.5 L32,12.5" />
 
-    <!-- Date grid dots -->
-    <path android:fillColor="#CBD5E1" android:pathData="M12,22 h5 v4 h-5 z M21.5,22 h5 v4 h-5 z M31,22 h5 v4 h-5 z" />
-    <path android:fillColor="#CBD5E1" android:pathData="M12,29 h5 v4 h-5 z M31,29 h5 v4 h-5 z" />
-    <path android:fillColor="#1E293B" android:pathData="M21.5,29 h5 v4 h-5 z" />
-    <path android:fillColor="#EF4444" android:pathData="M21.5,35.5 h5 v2.5 h-5 z" />
+    <!-- Date grid -->
+    <path android:fillColor="#94A3B8" android:pathData="M12,24 h5 v4.5 h-5 z M21.5,24 h5 v4.5 h-5 z M31,24 h5 v4.5 h-5 z" />
+    <path android:fillColor="#94A3B8" android:pathData="M12,32 h5 v4.5 h-5 z M31,32 h5 v4.5 h-5 z" />
+    <path android:fillColor="#2563EB" android:pathData="M21.5,32 h5 v4.5 h-5 z" />
 
 </vector>

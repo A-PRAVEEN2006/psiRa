@@ -80,18 +80,9 @@ open class BaseActivity : AppCompatActivity() {
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
         accelerometer = sensorManager?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
 
-        // Apply dark/light preference
+        // Sync night mode for LIGHT vs DARK/AMOLED
+        DynamicThemeEngine.syncNightMode(this)
         val sharedPref = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
-        val isDarkMode = sharedPref.getBoolean("IS_DARK_MODE", true)
-        if (isDarkMode) {
-            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
-                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
-            )
-        } else {
-            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
-                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
-            )
-        }
 
         // Apply screenshot security based on user preference
         ScreenSecurityHelper.apply(this)
@@ -160,6 +151,7 @@ open class BaseActivity : AppCompatActivity() {
         currentActivity = this
         ScreenSecurityHelper.apply(this)
         if (DynamicThemeEngine.getThemeSignature(this) != initialThemeSignature) {
+            DynamicThemeEngine.syncNightMode(this)
             recreate()
             return
         }
@@ -342,6 +334,7 @@ open class BaseActivity : AppCompatActivity() {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun applyTheme() {
+        DynamicThemeEngine.syncNightMode(this)
         initialThemeSignature = DynamicThemeEngine.getThemeSignature(this)
         setTheme(DynamicThemeEngine.getThemeResId(this))
     }

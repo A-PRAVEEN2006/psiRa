@@ -5,24 +5,19 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background (Currency / Exchange utility) -->
+    <!-- Vibrant emerald currency badge (transparent outer background) -->
     <path
-        android:fillColor="#0D1117"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
-
-    <!-- Outer exchange ring -->
-    <path
-        android:fillColor="#161B22"
-        android:strokeColor="#10B981"
+        android:fillColor="#10B981"
+        android:strokeColor="#047857"
         android:strokeWidth="2"
-        android:pathData="M24,10 A14,14 0 1,1 23.99,10 Z" />
+        android:pathData="M24,7 A17,17 0 1,1 23.99,7 Z" />
 
-    <!-- Stylized currency bar / $ emblem -->
+    <!-- Crisp white $ emblem -->
     <path
-        android:strokeColor="#F8FAFC"
-        android:strokeWidth="2.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M24,14.5 L24,33.5 M28.5,19 C28.5,17.3 26.5,16.5 24,16.5 C21.2,16.5 19.5,17.7 19.5,19.5 C19.5,21.5 21.5,22.5 24,23.2 C26.5,23.9 28.5,24.9 28.5,27 C28.5,29 26.5,30.5 24,30.5 C21.2,30.5 19.5,29.3 19.5,27.5" />
+        android:pathData="M24,12.5 L24,35.5 M29.5,18 C29.5,16 27,15 24,15 C20.8,15 18.8,16.5 18.8,18.7 C18.8,21 21,22.2 24,23.2 C27,24.2 29.5,25.5 29.5,28 C29.5,30.5 27,32 24,32 C20.8,32 18.8,30.5 18.8,28.5" />
 
 </vector>

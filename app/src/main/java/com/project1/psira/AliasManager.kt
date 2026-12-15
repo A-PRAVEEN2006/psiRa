@@ -6,7 +6,9 @@ import android.content.pm.PackageManager
 
 object AliasManager {
 
-    private val ALIASES = listOf(
+    private const val STANDARD_ALIAS = "LauncherStandard"
+
+    private val CLOAK_ALIASES = listOf(
         "LauncherClock",
         "LauncherCalculator",
         "LauncherNotepad",
@@ -17,12 +19,32 @@ object AliasManager {
         "LauncherGame"
     )
 
+    private val ALL_ALIASES = CLOAK_ALIASES + STANDARD_ALIAS
+
+    fun applyStandardLauncher(context: Context) {
+        val pm = context.packageManager
+        val packageName = context.packageName
+
+        ALL_ALIASES.forEach { alias ->
+            val state = if (alias == STANDARD_ALIAS) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
+            pm.setComponentEnabledSetting(
+                ComponentName(packageName, "$packageName.$alias"),
+                state,
+                PackageManager.DONT_KILL_APP
+            )
+        }
+    }
+
     fun applyCloak(context: Context, cloakType: String) {
         val pm = context.packageManager
         val packageName = context.packageName
 
         // Map cloakType to Alias name
-        val targetAlias = when (cloakType) {
+        val targetAlias = when (cloakType.uppercase()) {
             "CLOCK"      -> "LauncherClock"
             "CALCULATOR" -> "LauncherCalculator"
             "NOTEPAD"    -> "LauncherNotepad"
@@ -34,8 +56,8 @@ object AliasManager {
             else         -> "LauncherClock"
         }
 
-        // Disable all and enable target
-        ALIASES.forEach { alias ->
+        // Disable all (including LauncherStandard) and enable target cloak
+        ALL_ALIASES.forEach { alias ->
             val state = if (alias == targetAlias) {
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             } else {
@@ -50,6 +72,6 @@ object AliasManager {
 
         // Save selection
         val sharedPref = context.getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
-        sharedPref.edit().putString("CLOAK_TYPE", cloakType).apply()
+        sharedPref.edit().putString("CLOAK_TYPE", cloakType.uppercase()).apply()
     }
 }

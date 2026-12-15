@@ -3,75 +3,216 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#000000"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="24dp">
+    android:background="#F7F7F7"
+    android:paddingHorizontal="14dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="18dp">
 
-    <!-- Subtle utility header -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Standard"
-        android:textColor="#636366"
-        android:textSize="13sp"
-        android:fontFamily="sans-serif-medium"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp" />
-
-    <!-- Calculator Display -->
-    <TextView
-        android:id="@+id/tvCalcDisplay"
+    <!-- ── Top Display Area ── -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:orientation="vertical"
         android:gravity="bottom|end"
-        android:text="0"
-        android:textColor="#FFFFFF"
-        android:textSize="76sp"
-        android:fontFamily="sans-serif-light"
-        android:maxLines="1"
-        android:ellipsize="start"
-        android:paddingHorizontal="12dp"
-        android:paddingBottom="24dp" />
+        android:paddingHorizontal="10dp"
+        android:paddingBottom="8dp">
 
-    <GridLayout
+        <!-- Main Expression Row + Cursor Bar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="end|center_vertical">
+
+            <TextView
+                android:id="@+id/tvCalcDisplay"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:text="0"
+                android:textColor="#1C1C1E"
+                android:textSize="54sp"
+                android:fontFamily="sans-serif-light"
+                android:maxLines="2"
+                android:ellipsize="start" />
+
+            <View
+                android:id="@+id/vCalcCursor"
+                android:layout_width="2.5dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="4dp"
+                android:background="#16A34A" />
+        </LinearLayout>
+
+        <!-- Live Result Preview -->
+        <TextView
+            android:id="@+id/tvCalcPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:text=""
+            android:textColor="#787880"
+            android:textSize="26sp"
+            android:fontFamily="sans-serif-light"
+            android:maxLines="1"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="8dp" />
+    </LinearLayout>
+
+    <!-- ── Action Toolbar (History, Ruler, Scientific Toggle, Backspace) ── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="6dp">
+
+        <ImageButton
+            android:id="@+id/btnCalcHistory"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/bg_calc_ic_history"
+            android:padding="9dp"
+            android:contentDescription="Calculation history" />
+
+        <ImageButton
+            android:id="@+id/btnCalcConverter"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/bg_calc_ic_ruler"
+            android:padding="9dp"
+            android:contentDescription="Unit converter" />
+
+        <TextView
+            android:id="@+id/btnCalcSciToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="√π"
+            android:textColor="#4B5563"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Toggle scientific panel" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btnBackspace"
+            android:layout_width="46dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/bg_calc_ic_backspace"
+            android:padding="9dp"
+            android:contentDescription="Backspace" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E5E7EB"
+        android:layout_marginHorizontal="6dp"
+        android:layout_marginBottom="10dp" />
+
+    <!-- ── Toggleable 4x4 Scientific Panel ── -->
+    <LinearLayout
+        android:id="@+id/layoutSciPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:columnCount="4"
-        android:rowCount="5"
-        android:useDefaultMargins="true">
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:layout_marginBottom="6dp">
 
-        <!-- Row 1: Function keys -->
-        <Button android:id="@+id/btnC" android:text="AC" style="@style/CalcButton" android:backgroundTint="#A5A5A7" android:textColor="#000000" android:textSize="22sp" />
-        <Button android:id="@+id/btnPlusMinus" android:text="+/-" style="@style/CalcButton" android:backgroundTint="#A5A5A7" android:textColor="#000000" android:textSize="22sp" />
-        <Button android:id="@+id/btnPercent" android:text="%" style="@style/CalcButton" android:backgroundTint="#A5A5A7" android:textColor="#000000" android:textSize="22sp" />
-        <Button android:id="@+id/btnDivide" android:text="÷" style="@style/CalcButton" android:backgroundTint="#FF9F0A" android:textColor="#FFFFFF" android:textSize="28sp" />
+        <!-- Sci Row 1 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="46dp" android:orientation="horizontal" android:layout_marginBottom="6dp">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciSwap" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="⇄" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="16sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciRad" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="Rad" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciSqrt" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="√" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="16sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciAbs" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="|x|" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+        </LinearLayout>
 
-        <!-- Row 2 -->
-        <Button android:id="@+id/btn7" android:text="7" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btn8" android:text="8" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btn9" android:text="9" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btnMultiply" android:text="×" style="@style/CalcButton" android:backgroundTint="#FF9F0A" android:textColor="#FFFFFF" android:textSize="28sp" />
+        <!-- Sci Row 2 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="46dp" android:orientation="horizontal" android:layout_marginBottom="6dp">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciSin" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="sin" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciCos" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="cos" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciTan" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="tan" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciPi" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="π" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="16sp" />
+        </LinearLayout>
 
-        <!-- Row 3 -->
-        <Button android:id="@+id/btn4" android:text="4" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btn5" android:text="5" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btn6" android:text="6" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btnMinus" android:text="-" style="@style/CalcButton" android:backgroundTint="#FF9F0A" android:textColor="#FFFFFF" android:textSize="28sp" />
+        <!-- Sci Row 3 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="46dp" android:orientation="horizontal" android:layout_marginBottom="6dp">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciLn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="ln" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciLog" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="log" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciInv" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="1/x" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciE" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="e" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="16sp" />
+        </LinearLayout>
 
-        <!-- Row 4 -->
-        <Button android:id="@+id/btn1" android:text="1" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btn2" android:text="2" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btn3" android:text="3" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btnPlus" android:text="+" style="@style/CalcButton" android:backgroundTint="#FF9F0A" android:textColor="#FFFFFF" android:textSize="28sp" />
+        <!-- Sci Row 4 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="46dp" android:orientation="horizontal">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciExp" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="eˣ" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciSq" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="x²" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciPow" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="xʸ" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSciPlusMinus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_calc_btn_sci" android:stateListAnimator="@null" android:text="+/-" android:textAllCaps="false" android:textColor="#1E293B" android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
 
-        <!-- Row 5 -->
-        <Button android:id="@+id/btn0" android:layout_columnSpan="2" android:text="0" style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btnDot" android:text="." style="@style/CalcButton" android:backgroundTint="#333336" android:textColor="#FFFFFF" android:textSize="26sp" />
-        <Button android:id="@+id/btnEqual" android:text="=" style="@style/CalcButton" android:backgroundTint="#FF9F0A" android:textColor="#FFFFFF" android:textSize="28sp" />
+    <!-- ── Basic 5x4 Keypad ── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
-    </GridLayout>
+        <!-- Row 1: C, (), %, ÷ -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:orientation="horizontal" android:layout_marginBottom="8dp">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnC" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_op" android:stateListAnimator="@null" android:text="C" android:textColor="#E5534B" android:textSize="24sp" android:textStyle="bold" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnParens" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_op" android:stateListAnimator="@null" android:text="( )" android:textColor="#1C1C1E" android:textSize="22sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnPercent" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_op" android:stateListAnimator="@null" android:text="%" android:textColor="#1C1C1E" android:textSize="22sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnDivide" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_op" android:stateListAnimator="@null" android:text="÷" android:textColor="#16A34A" android:textSize="28sp" />
+        </LinearLayout>
+
+        <!-- Row 2: 7, 8, 9, × -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:orientation="horizontal" android:layout_marginBottom="8dp">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="7" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="8" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="9" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnMultiply" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_op" android:stateListAnimator="@null" android:text="×" android:textColor="#16A34A" android:textSize="28sp" />
+        </LinearLayout>
+
+        <!-- Row 3: 4, 5, 6, - -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:orientation="horizontal" android:layout_marginBottom="8dp">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="4" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="5" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="6" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnMinus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_op" android:stateListAnimator="@null" android:text="-" android:textColor="#16A34A" android:textSize="28sp" />
+        </LinearLayout>
+
+        <!-- Row 4: 1, 2, 3, + -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:orientation="horizontal" android:layout_marginBottom="8dp">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="1" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="2" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="3" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnPlus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_op" android:stateListAnimator="@null" android:text="+" android:textColor="#16A34A" android:textSize="28sp" />
+        </LinearLayout>
+
+        <!-- Row 5: +/-, 0, ., = -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:orientation="horizontal">
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnPlusMinus" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="+/-" android:textColor="#1C1C1E" android:textSize="20sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btn0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="0" android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnDot" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_digit" android:stateListAnimator="@null" android:text="." android:textColor="#1C1C1E" android:textSize="26sp" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnEqual" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="5dp" android:background="@drawable/bg_calc_btn_equal_green" android:stateListAnimator="@null" android:text="=" android:textColor="#FFFFFF" android:textSize="28sp" />
+        </LinearLayout>
+    </LinearLayout>
 
 </LinearLayout>

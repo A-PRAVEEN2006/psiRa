@@ -135,183 +135,470 @@ open class DisguiseActivity : BaseActivity() {
     private fun setupCalculator() {
         setContentView(R.layout.activity_cloak_calculator)
         val display = findViewById<TextView>(R.id.tvCalcDisplay)
+        val preview = findViewById<TextView>(R.id.tvCalcPreview)
+        val cursor = findViewById<View>(R.id.vCalcCursor)
+        val sciPanel = findViewById<View>(R.id.layoutSciPanel)
+        val btnSciToggle = findViewById<TextView>(R.id.btnCalcSciToggle)
+        val btnEqual = findViewById<Button>(R.id.btnEqual)
+        val btnBackspace = findViewById<ImageButton>(R.id.btnBackspace)
+        val btnHistory = findViewById<ImageButton>(R.id.btnCalcHistory)
+        val btnConverter = findViewById<ImageButton>(R.id.btnCalcConverter)
+        val btnRad = findViewById<Button>(R.id.btnSciRad)
+        val btnSwap = findViewById<Button>(R.id.btnSciSwap)
+        val btnSin = findViewById<Button>(R.id.btnSciSin)
+        val btnCos = findViewById<Button>(R.id.btnSciCos)
+        val btnTan = findViewById<Button>(R.id.btnSciTan)
+
         val sharedPref = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
-        
-        // Check if calculator password has ever been set manually
+        val historyPrefs = getSharedPreferences("CalcHistoryPrefs", Context.MODE_PRIVATE)
         var isPassSet = sharedPref.getBoolean("CALC_PASS_SET", false)
-        
+
         var currentInput = ""
         var lastResult: String? = null
+        var isScientific = false
+        var isRadians = false
+        var isSecondFn = false
 
-        if (!isPassSet) {
-            display.text = "SET PASS"
-            display.textSize = 48f
+        fun formatNumber(value: Double): String {
+            if (value.isNaN() || value.isInfinite()) return "Error"
+            val rounded = if (kotlin.math.abs(value - value.toLong()) < 1e-10) {
+                value.toLong().toString()
+            } else {
+                "%.8f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
+            }
+            return rounded
+        }
+
+        fun updatePreview() {
+            if (!isPassSet || currentInput.isEmpty()) {
+                preview?.text = ""
+                return
+            }
+            try {
+                val res = evaluateScientificExpression(currentInput, isRadians)
+                val formatted = formatNumber(res)
+                preview?.text = if (formatted != currentInput && formatted != "Error") formatted else ""
+            } catch (_: Exception) {
+                preview?.text = ""
+            }
+        }
+
+        fun updateDisplay() {
+            if (currentInput.isEmpty()) {
+                display.text = if (!isPassSet) "SET PASS" else "0"
+                display.textSize = if (!isPassSet) 40f else 54f
+            } else {
+                display.text = currentInput
+                display.textSize = when {
+                    currentInput.length > 16 -> 34f
+                    currentInput.length > 11 -> 42f
+                    else -> 54f
+                }
+            }
+            updatePreview()
+        }
+
+        updateDisplay()
+
+        fun appendToken(token: String) {
+            if (lastResult != null && token.firstOrNull()?.isDigit() == true) {
+                currentInput = token
+            } else {
+                currentInput += token
+            }
+            lastResult = null
+            updateDisplay()
+        }
+
+        btnSciToggle?.setOnClickListener {
+            isScientific = !isScientific
+            sciPanel?.visibility = if (isScientific) View.VISIBLE else View.GONE
+            btnSciToggle.text = if (isScientific) "+-×÷" else "√π"
+            val accentColor = Color.parseColor(if (isScientific) "#3B82F6" else "#16A34A")
+            cursor?.setBackgroundColor(accentColor)
+            btnEqual?.setBackgroundResource(
+                if (isScientific) R.drawable.bg_calc_btn_equal_blue else R.drawable.bg_calc_btn_equal_green
+            )
+            listOf(R.id.btnDivide, R.id.btnMultiply, R.id.btnMinus, R.id.btnPlus).forEach { opId ->
+                findViewById<Button>(opId)?.setTextColor(accentColor)
+            }
+        }
+
+        btnRad?.setOnClickListener {
+            isRadians = !isRadians
+            btnRad.text = if (isRadians) "Deg" else "Rad"
+            updatePreview()
+        }
+
+        btnSwap?.setOnClickListener {
+            isSecondFn = !isSecondFn
+            btnSin?.text = if (isSecondFn) "asin" else "sin"
+            btnCos?.text = if (isSecondFn) "acos" else "cos"
+            btnTan?.text = if (isSecondFn) "atan" else "tan"
+        }
+
+        btnBackspace?.setOnClickListener {
+            if (currentInput.isNotEmpty()) {
+                val fnSuffix = listOf("asin(", "acos(", "atan(", "sin(", "cos(", "tan(", "log(", "ln(", "abs(", "exp(", "√(")
+                    .firstOrNull { currentInput.endsWith(it) }
+                currentInput = if (fnSuffix != null) {
+                    currentInput.dropLast(fnSuffix.length)
+                } else {
+                    currentInput.dropLast(1)
+                }
+                lastResult = null
+                updateDisplay()
+            }
+        }
+
+        btnHistory?.setOnClickListener {
+            val raw = historyPrefs.getString("items", "[]") ?: "[]"
+            val arr = try { org.json.JSONArray(raw) } catch (_: Exception) { org.json.JSONArray() }
+            val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#F7F7F7"))
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad, pad, pad)
+            }
+            val title = TextView(this).apply {
+                text = "Calculation History"
+                textSize = 18f
+                setTextColor(Color.parseColor("#1C1C1E"))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            container.addView(title)
+
+            if (arr.length() == 0) {
+                container.addView(TextView(this).apply {
+                    text = "No calculations yet."
+                    setTextColor(Color.parseColor("#6B7280"))
+                    setPadding(0, 24, 0, 12)
+                })
+            } else {
+                for (i in 0 until minOf(arr.length(), 15)) {
+                    val item = arr.optString(i)
+                    val row = TextView(this).apply {
+                        text = item
+                        textSize = 15f
+                        setTextColor(Color.parseColor("#1C1C1E"))
+                        setPadding(0, 20, 0, 20)
+                        setOnClickListener {
+                            val expr = item.substringBefore(" =").trim()
+                            currentInput = expr
+                            lastResult = null
+                            updateDisplay()
+                            sheet.dismiss()
+                        }
+                    }
+                    container.addView(row)
+                }
+                val clearBtn = Button(this).apply {
+                    text = "Clear History"
+                    setTextColor(Color.parseColor("#E5534B"))
+                    setBackgroundColor(Color.TRANSPARENT)
+                    setOnClickListener {
+                        historyPrefs.edit().putString("items", "[]").apply()
+                        sheet.dismiss()
+                    }
+                }
+                container.addView(clearBtn)
+            }
+            sheet.setContentView(container)
+            sheet.show()
+        }
+
+        btnConverter?.setOnClickListener {
+            val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#F7F7F7"))
+                setPadding(pad, pad, pad, pad)
+            }
+            val title = TextView(this).apply {
+                text = "Unit Converter"
+                textSize = 18f
+                setTextColor(Color.parseColor("#1C1C1E"))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            val spinner = Spinner(this).apply {
+                adapter = ArrayAdapter(
+                    this@DisguiseActivity,
+                    android.R.layout.simple_spinner_dropdown_item,
+                    listOf("Meters → Feet", "Kilometers → Miles", "Kilograms → Pounds", "Celsius → Fahrenheit")
+                )
+            }
+            val etVal = EditText(this).apply {
+                hint = "Enter value"
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+                setTextColor(Color.parseColor("#1C1C1E"))
+                setHintTextColor(Color.parseColor("#9CA3AF"))
+            }
+            val tvRes = TextView(this).apply {
+                text = "0.00"
+                textSize = 24f
+                setTextColor(Color.parseColor("#16A34A"))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 16, 0, 8)
+            }
+            fun recompute() {
+                val v = etVal.text.toString().toDoubleOrNull() ?: 0.0
+                val out = when (spinner.selectedItemPosition) {
+                    0 -> "%.4f ft".format(v * 3.28084)
+                    1 -> "%.4f mi".format(v * 0.621371)
+                    2 -> "%.4f lb".format(v * 2.20462)
+                    else -> "%.2f °F".format(v * 9.0 / 5.0 + 32.0)
+                }
+                tvRes.text = out
+            }
+            etVal.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) { recompute() }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
+            spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { recompute() }
+                override fun onNothingSelected(p: AdapterView<*>?) {}
+            }
+            container.addView(title)
+            container.addView(spinner)
+            container.addView(etVal)
+            container.addView(tvRes)
+            sheet.setContentView(container)
+            sheet.show()
         }
 
         val listener = View.OnClickListener { v ->
             val b = v as Button
             val text = b.text.toString()
-            
+
             when (text) {
                 "AC", "C" -> {
                     currentInput = ""
-                    display.text = if (!isPassSet) "SET PASS" else "0"
                     lastResult = null
+                    updateDisplay()
+                }
+                "( )" -> {
+                    val openCount = currentInput.count { it == '(' }
+                    val closeCount = currentInput.count { it == ')' }
+                    val lastChar = currentInput.lastOrNull()
+                    if (openCount > closeCount && lastChar != null && (lastChar.isDigit() || lastChar == ')' || lastChar == 'π' || lastChar == 'e')) {
+                        appendToken(")")
+                    } else {
+                        appendToken("(")
+                    }
                 }
                 "=" -> {
                     if (currentInput.isEmpty()) return@OnClickListener
-                    
+
                     if (!isPassSet) {
-                        // First equation becomes the password
                         sharedPref.edit()
                             .putString("VAULT_PASS", currentInput)
-                            .putString("PASS_CALCULATOR", currentInput) // For consistency
+                            .putString("PASS_CALCULATOR", currentInput)
                             .putBoolean("CALC_PASS_SET", true)
                             .apply()
                         isPassSet = true
                         vibrate(200)
                         Toast.makeText(this, "Secret Equation Locked", Toast.LENGTH_LONG).show()
-                        display.text = "0"
-                        display.textSize = 80f // Reset size
                         currentInput = ""
+                        updateDisplay()
                         return@OnClickListener
                     }
 
                     handleInput(currentInput, "CALCULATOR")
                     try {
-                        val expr = currentInput.replace("×", "*").replace("÷", "/")
-                        val result = evaluateExpression(expr)
-                        val resStr = if (result == result.toLong().toDouble()) result.toLong().toString() else "%.2f".format(result)
+                        val result = evaluateScientificExpression(currentInput, isRadians)
+                        val resStr = formatNumber(result)
+                        if (resStr != "Error") {
+                            val raw = historyPrefs.getString("items", "[]") ?: "[]"
+                            val arr = try { org.json.JSONArray(raw) } catch (_: Exception) { org.json.JSONArray() }
+                            val updated = org.json.JSONArray()
+                            updated.put("$currentInput = $resStr")
+                            for (i in 0 until minOf(arr.length(), 19)) {
+                                updated.put(arr.optString(i))
+                            }
+                            historyPrefs.edit().putString("items", updated.toString()).apply()
+                        }
+                        currentInput = if (resStr == "Error") "" else resStr
                         display.text = resStr
-                        currentInput = resStr
-                        lastResult = resStr
-                    } catch (e: Exception) {
+                        preview?.text = ""
+                        lastResult = if (resStr == "Error") null else resStr
+                    } catch (_: Exception) {
                         display.text = "Error"
+                        preview?.text = ""
                         currentInput = ""
                         lastResult = null
                     }
                 }
                 "+", "-", "×", "÷" -> {
                     if (currentInput.isEmpty()) {
-                        if (text == "-") {
-                            currentInput = "-"
-                            display.text = currentInput
-                        }
+                        if (text == "-") appendToken("-")
                     } else {
                         val lastChar = currentInput.last()
                         if (lastChar in "+-×÷") {
-                            // Replace last operator
                             currentInput = currentInput.dropLast(1) + text
+                            updateDisplay()
                         } else {
-                            currentInput += text
+                            appendToken(text)
                         }
-                        display.text = currentInput
                     }
-                    lastResult = null
                 }
                 "." -> {
-                    val lastNumber = currentInput.split(Regex("[+÷×-]")).lastOrNull() ?: ""
+                    val lastNumber = currentInput.split(Regex("[+÷×^()-]")).lastOrNull() ?: ""
                     if (!lastNumber.contains(".")) {
-                        currentInput += if (currentInput.isEmpty() || currentInput.last() in "+-×÷") "0." else "."
-                        display.text = currentInput
+                        val prefix = if (currentInput.isEmpty() || currentInput.last() in "+-×÷^(") "0." else "."
+                        appendToken(prefix)
                     }
-                    lastResult = null
                 }
                 "+/-" -> {
                     if (currentInput.isNotEmpty()) {
-                        val tokens = currentInput.split(Regex("(?<=[-+÷×])|(?=[-+÷×])")).toMutableList()
-                        val lastToken = tokens.last()
-                        if (lastToken.isNotEmpty() && lastToken.first().isDigit() || lastToken.contains(".")) {
-                            val negated = if (lastToken.startsWith("-")) lastToken.substring(1) else "-$lastToken"
-                            tokens[tokens.size - 1] = negated
+                        val tokens = currentInput.split(Regex("(?<=[-+÷×^(])|(?=[-+÷×^()])")).filter { it.isNotEmpty() }.toMutableList()
+                        val lastToken = tokens.lastOrNull() ?: ""
+                        if (lastToken.isNotEmpty() && (lastToken.first().isDigit() || lastToken.contains("."))) {
+                            tokens[tokens.size - 1] = if (lastToken.startsWith("-")) lastToken.substring(1) else "-$lastToken"
                             currentInput = tokens.joinToString("")
                         } else if (lastToken == "-") {
                             tokens.removeAt(tokens.size - 1)
                             currentInput = tokens.joinToString("")
-                        } else if (lastToken in "+÷×") {
+                        } else {
                             currentInput += "-"
                         }
-                        display.text = currentInput
-                    } else {
-                        currentInput = "-"
-                        display.text = currentInput
-                    }
-                    lastResult = null
-                }
-                "%" -> {
-                    if (currentInput.isNotEmpty()) {
-                        val tokens = currentInput.split(Regex("(?<=[-+÷×])|(?=[-+÷×])")).toMutableList()
-                        val lastToken = tokens.last()
-                        try {
-                            val value = lastToken.toDouble() / 100.0
-                            tokens[tokens.size - 1] = if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
-                            currentInput = tokens.joinToString("")
-                            display.text = currentInput
-                        } catch (e: Exception) {}
-                    }
-                    lastResult = null
-                }
-                else -> {
-                    // Numeric input
-                    if (lastResult != null) {
-                        currentInput = text
                         lastResult = null
+                        updateDisplay()
                     } else {
-                        currentInput += text
+                        appendToken("-")
                     }
-                    display.text = currentInput
                 }
+                "%" -> appendToken("%")
+                "√" -> appendToken("√(")
+                "|x|" -> appendToken("abs(")
+                "sin", "cos", "tan", "asin", "acos", "atan", "ln", "log" -> appendToken("$text(")
+                "1/x" -> appendToken("1÷")
+                "eˣ" -> appendToken("exp(")
+                "x²" -> appendToken("^2")
+                "xʸ" -> appendToken("^")
+                "π" -> appendToken("π")
+                "e" -> appendToken("e")
+                else -> appendToken(text)
             }
         }
 
         val buttonIds = listOf(
             R.id.btn0, R.id.btn1, R.id.btn2, R.id.btn3, R.id.btn4,
             R.id.btn5, R.id.btn6, R.id.btn7, R.id.btn8, R.id.btn9,
-            R.id.btnEqual, R.id.btnC, R.id.btnPlus, R.id.btnMinus,
-            R.id.btnMultiply, R.id.btnDivide, R.id.btnDot, R.id.btnPlusMinus, R.id.btnPercent
+            R.id.btnEqual, R.id.btnC, R.id.btnParens, R.id.btnPlus, R.id.btnMinus,
+            R.id.btnMultiply, R.id.btnDivide, R.id.btnDot, R.id.btnPlusMinus, R.id.btnPercent,
+            R.id.btnSciSqrt, R.id.btnSciAbs, R.id.btnSciSin, R.id.btnSciCos, R.id.btnSciTan,
+            R.id.btnSciPi, R.id.btnSciLn, R.id.btnSciLog, R.id.btnSciInv, R.id.btnSciE,
+            R.id.btnSciExp, R.id.btnSciSq, R.id.btnSciPow, R.id.btnSciPlusMinus
         )
         buttonIds.forEach { id -> findViewById<Button>(id)?.setOnClickListener(listener) }
     }
 
-    private fun evaluateExpression(expr: String): Double {
-        val tokens = expr.split(Regex("(?<=[-+*/])|(?=[-+*/])")).filter { it.isNotBlank() }
-        if (tokens.isEmpty()) return 0.0
-        
-        val simplifiedTokens = mutableListOf<String>()
-        var i = 0
-        while (i < tokens.size) {
-            val token = tokens[i]
-            if (token == "-" && (i == 0 || tokens[i-1] in "+-*/")) {
-                // Unary minus
-                if (i + 1 < tokens.size && (tokens[i+1].first().isDigit() || tokens[i+1].contains("."))) {
-                    simplifiedTokens.add("-" + tokens[i+1])
-                    i += 2
-                    continue
+    private fun evaluateScientificExpression(rawExpr: String, useRadians: Boolean): Double {
+        val expr = rawExpr
+            .replace("×", "*")
+            .replace("÷", "/")
+            .replace("√", "sqrt")
+            .replace("π", Math.PI.toString())
+            .replace(Regex("(?<![a-zA-Z])e(?![a-zA-Z])"), Math.E.toString())
+            .replace(" ", "")
+
+        var pos = 0
+        fun peek(): Char = if (pos < expr.length) expr[pos] else '\u0000'
+        fun eat(ch: Char): Boolean {
+            if (peek() == ch) { pos++; return true }
+            return false
+        }
+
+        lateinit var parseExpr: () -> Double
+        lateinit var parseTerm: () -> Double
+        lateinit var parsePower: () -> Double
+        lateinit var parseFactor: () -> Double
+
+        parseExpr = {
+            var x = parseTerm()
+            while (true) {
+                when {
+                    eat('+') -> x += parseTerm()
+                    eat('-') -> x -= parseTerm()
+                    else -> break
                 }
             }
-            simplifiedTokens.add(token)
-            i++
+            x
         }
-        
-        if (simplifiedTokens.isEmpty()) return 0.0
-        
-        var result = 0.0
-        var currentOp = "+"
-        
-        for (token in simplifiedTokens) {
-            if (token in "+-*/") {
-                currentOp = token
+
+        parseTerm = {
+            var x = parsePower()
+            while (true) {
+                when {
+                    eat('*') -> x *= parsePower()
+                    eat('/') -> x /= parsePower()
+                    else -> break
+                }
+            }
+            x
+        }
+
+        parsePower = {
+            var x = parseFactor()
+            if (eat('^')) {
+                x = Math.pow(x, parsePower())
+            }
+            x
+        }
+
+        parseFactor = {
+            if (eat('+')) {
+                parseFactor()
+            } else if (eat('-')) {
+                -parseFactor()
             } else {
-                val value = token.toDoubleOrNull() ?: 0.0
-                result = when (currentOp) {
-                    "+" -> result + value
-                    "-" -> result - value
-                    "*" -> result * value
-                    "/" -> if (value != 0.0) result / value else result
-                    else -> result
+                var x: Double
+                val startPos = pos
+                if (eat('(')) {
+                    x = parseExpr()
+                    eat(')')
+                } else if (peek().isDigit() || peek() == '.') {
+                    while (peek().isDigit() || peek() == '.') pos++
+                    x = expr.substring(startPos, pos).toDouble()
+                } else if (peek().isLetter()) {
+                    while (peek().isLetter()) pos++
+                    val func = expr.substring(startPos, pos)
+                    if (eat('(')) {
+                        val arg = parseExpr()
+                        eat(')')
+                        val angle = if (useRadians) arg else Math.toRadians(arg)
+                        x = when (func) {
+                            "sqrt" -> kotlin.math.sqrt(arg)
+                            "abs" -> kotlin.math.abs(arg)
+                            "sin" -> kotlin.math.sin(angle)
+                            "cos" -> kotlin.math.cos(angle)
+                            "tan" -> kotlin.math.tan(angle)
+                            "asin" -> if (useRadians) kotlin.math.asin(arg) else Math.toDegrees(kotlin.math.asin(arg))
+                            "acos" -> if (useRadians) kotlin.math.acos(arg) else Math.toDegrees(kotlin.math.acos(arg))
+                            "atan" -> if (useRadians) kotlin.math.atan(arg) else Math.toDegrees(kotlin.math.atan(arg))
+                            "ln" -> kotlin.math.ln(arg)
+                            "log" -> kotlin.math.log10(arg)
+                            "exp" -> kotlin.math.exp(arg)
+                            else -> throw IllegalArgumentException("Unknown function: $func")
+                        }
+                    } else {
+                        throw IllegalArgumentException("Missing '(' after $func")
+                    }
+                } else {
+                    throw IllegalArgumentException("Unexpected char: ${peek()}")
                 }
+                while (eat('%')) {
+                    x /= 100.0
+                }
+                x
             }
         }
+
+        val result = parseExpr()
+        if (pos < expr.length) throw IllegalArgumentException("Unexpected trailing input")
         return result
     }
 

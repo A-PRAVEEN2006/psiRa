@@ -5,23 +5,18 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background -->
-    <path
-        android:fillColor="#0F172A"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
-
-    <!-- Modern geometric block-grid puzzle emblem -->
+    <!-- Vibrant 4-block puzzle emblem (transparent background) -->
     <path
         android:fillColor="#38BDF8"
-        android:pathData="M11,13 C11,11.9 11.9,11 13,11 L20,11 C21.1,11 22,11.9 22,13 L22,20 C22,21.1 21.1,22 20,22 L13,22 C11.9,22 11,21.1 11,20 Z" />
+        android:pathData="M8,10 C8,8.9 8.9,8 10,8 L20,8 C21.1,8 22,8.9 22,10 L22,20 C22,21.1 21.1,22 20,22 L10,22 C8.9,22 8,21.1 8,20 Z" />
     <path
         android:fillColor="#818CF8"
-        android:pathData="M26,13 C26,11.9 26.9,11 28,11 L35,11 C36.1,11 37,11.9 37,13 L37,20 C37,21.1 36.1,22 35,22 L28,22 C26.9,22 26,21.1 26,20 Z" />
+        android:pathData="M26,10 C26,8.9 26.9,8 28,8 L38,8 C39.1,8 40,8.9 40,10 L40,20 C40,21.1 39.1,22 38,22 L28,22 C26.9,22 26,21.1 26,20 Z" />
     <path
         android:fillColor="#34D399"
-        android:pathData="M11,28 C11,26.9 11.9,26 13,26 L20,26 C21.1,26 22,26.9 22,28 L22,35 C22,36.1 21.1,37 20,37 L13,37 C11.9,37 11,36.1 11,35 Z" />
+        android:pathData="M8,28 C8,26.9 8.9,26 10,26 L20,26 C21.1,26 22,26.9 22,28 L22,38 C22,39.1 21.1,40 20,40 L10,40 C8.9,40 8,39.1 8,38 Z" />
     <path
-        android:fillColor="#F8FAFC"
-        android:pathData="M26,28 C26,26.9 26.9,26 28,26 L35,26 C36.1,26 37,26.9 37,28 L37,35 C37,36.1 36.1,37 35,37 L28,37 C26.9,37 26,36.1 26,35 Z" />
+        android:fillColor="#F59E0B"
+        android:pathData="M26,28 C26,26.9 26.9,26 28,26 L38,26 C39.1,26 40,26.9 40,28 L40,38 C40,39.1 39.1,40 38,40 L28,40 C26.9,40 26,39.1 26,38 Z" />
 
 </vector>

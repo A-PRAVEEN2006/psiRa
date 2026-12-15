@@ -13,6 +13,12 @@ class SplashActivity : AppCompatActivity() {
             finish()
             return
         }
+        SecurityModeManager.ensureInitialized(this)
+        if (SecurityModeManager.getMode(this) != SecurityMode.STANDARD) {
+            startActivity(Intent(this, DisguiseActivity::class.java))
+            finish()
+            return
+        }
         ScreenSecurityHelper.apply(this)
 
         // Ensure Dark Mode is restored before any UI renders

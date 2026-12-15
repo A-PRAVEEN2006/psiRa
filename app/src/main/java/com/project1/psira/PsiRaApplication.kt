@@ -1,13 +1,59 @@
 package com.project1.psira
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
+import android.os.Bundle
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 
 class PsiRaApplication : Application() {
+
+    private var startedActivities = 0
+    private var wentToBackground = false
+
     override fun onCreate() {
         super.onCreate()
+
+        // 0. Initialize Security Mode & Launcher Alias (STANDARD for fresh installs, STEALTH for existing)
+        try {
+            SecurityModeManager.ensureInitialized(this)
+        } catch (e: Exception) {
+            Log.w("PsiRaApp", "SecurityMode initialization error: ${e.message}")
+        }
+
+        // 0b. Fortress Mode: Auto-Lock immediately when returning from background
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {
+                val returningFromBg = wentToBackground
+                startedActivities++
+                wentToBackground = false
+                if (returningFromBg &&
+                    SecurityModeManager.isFortressAutoLockEnabled(this@PsiRaApplication) &&
+                    activity !is DisguiseActivity &&
+                    activity !is LoginActivity &&
+                    activity !is SplashActivity
+                ) {
+                    val intent = Intent(this@PsiRaApplication, DisguiseActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    activity.startActivity(intent)
+                    activity.finish()
+                }
+            }
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                if (startedActivities == 0 && !activity.isChangingConfigurations) {
+                    wentToBackground = true
+                }
+            }
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
 
         // 1. Global crash shield: catch any background lifecycle exceptions
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()

@@ -5,26 +5,23 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background -->
+    <!-- Note sheet (transparent outer background) -->
+    <path
+        android:fillColor="#FEF3C7"
+        android:strokeColor="#D97706"
+        android:strokeWidth="2"
+        android:pathData="M12,7 L36,7 C37.7,7 39,8.3 39,10 L39,38 C39,39.7 37.7,41 36,41 L12,41 C10.3,41 9,39.7 9,38 L9,10 C9,8.3 10.3,7 12,7 Z" />
+
+    <!-- Amber top binding -->
     <path
         android:fillColor="#F59E0B"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
-
-    <!-- Crisp white note page -->
-    <path
-        android:fillColor="#FFFBEB"
-        android:pathData="M13,10 L35,10 C36.6,10 38,11.4 38,13 L38,35 C38,36.6 36.6,38 35,38 L13,38 C11.4,38 10,36.6 10,35 L10,13 C10,11.4 11.4,10 13,10 Z" />
-
-    <!-- Header bar -->
-    <path
-        android:fillColor="#D97706"
-        android:pathData="M13,10 L35,10 C36.6,10 38,11.4 38,13 L38,16 L10,16 L10,13 C10,11.4 11.4,10 13,10 Z" />
+        android:pathData="M12,7 L36,7 C37.7,7 39,8.3 39,10 L39,14 L9,14 L9,10 C9,8.3 10.3,7 12,7 Z" />
 
     <!-- Ruled lines -->
     <path
-        android:strokeColor="#CBD5E1"
-        android:strokeWidth="1.8"
+        android:strokeColor="#B45309"
+        android:strokeWidth="2.2"
         android:strokeLineCap="round"
-        android:pathData="M14.5,21.5 L33.5,21.5 M14.5,27 L33.5,27 M14.5,32.5 L26,32.5" />
+        android:pathData="M14,20.5 L34,20.5 M14,27 L34,27 M14,33.5 L26,33.5" />
 
 </vector>

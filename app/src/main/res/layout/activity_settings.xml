@@ -139,6 +139,83 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- Security Mode -->
+                <LinearLayout
+                    android:id="@+id/btnSecurityMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="60dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="10dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <TextView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:text="🛡️"
+                        android:gravity="center"
+                        android:textSize="18sp"
+                        android:background="@drawable/ic_settings_icon_bg"
+                        android:backgroundTint="#5856D6" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="8dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Security Mode"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tvSecurityModeStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Standard, Stealth Disguise, or Fortress"
+                            android:textColor="#808080"
+                            android:textSize="12sp"
+                            android:maxLines="2"
+                            android:ellipsize="end" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvSecurityModeValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="STANDARD"
+                        android:textColor="?attr/colorAccent"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:singleLine="true"
+                        android:paddingStart="8dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="#505050"
+                        android:textSize="22sp"
+                        android:paddingStart="4dp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.5dp"
+                    android:layout_marginStart="64dp"
+                    android:background="#2A2A2A" />
+
                 <!-- App Password -->
                 <LinearLayout
                     android:id="@+id/btnChangePassword"
@@ -815,7 +892,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- App Theme -->
+                <!-- Appearance & Theme -->
                 <LinearLayout
                     android:id="@+id/btnThemeSelection"
                     android:layout_width="match_parent"
@@ -847,14 +924,14 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="App Theme"
+                            android:text="Appearance &amp; Theme"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Midnight, Emerald, Ruby and more"
+                            android:text="Light, Dark, AMOLED, accent colors &amp; bubbles"
                             android:textColor="#808080"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -864,74 +941,6 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="MIDNIGHT"
-                        android:textColor="?attr/colorAccent"
-                        android:textSize="12sp"
-                        android:paddingStart="8dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textColor="#505050"
-                        android:textSize="22sp"
-                        android:paddingStart="4dp" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="0.5dp"
-                    android:layout_marginStart="64dp"
-                    android:background="#2A2A2A" />
-
-                <!-- UI Style Selection (Glassmorphism / Cyber / OLED) -->
-                <LinearLayout
-                    android:id="@+id/btnUiStyleSelection"
-                    android:layout_width="match_parent"
-                    android:layout_height="60dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <TextView
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:text="🪟"
-                        android:gravity="center"
-                        android:textSize="18sp"
-                        android:background="@drawable/ic_settings_icon_bg"
-                        android:backgroundTint="#00E5FF" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:paddingStart="14dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="UI Design Style"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="15sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Frosted Glass, Tactical Cyber, OLED"
-                            android:textColor="#808080"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvUiStyleActiveValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="GLASS"
                         android:textColor="?attr/colorAccent"
                         android:textSize="12sp"
                         android:paddingStart="8dp" />

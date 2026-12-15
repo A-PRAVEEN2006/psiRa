@@ -5,43 +5,38 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background -->
+    <!-- Vibrant cyan-blue clock ring (transparent background) -->
     <path
-        android:fillColor="#0F172A"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
-
-    <!-- Clock dial face -->
-    <path
-        android:fillColor="#1E293B"
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="1.8"
-        android:pathData="M24,10 A14,14 0 1,1 23.99,10 Z" />
+        android:fillColor="#E0F2FE"
+        android:strokeColor="#0284C7"
+        android:strokeWidth="2.8"
+        android:pathData="M24,7 A17,17 0 1,1 23.99,7 Z" />
 
     <!-- Cardinal tick marks -->
     <path
-        android:strokeColor="#64748B"
-        android:strokeWidth="1.5"
+        android:strokeColor="#0369A1"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
-        android:pathData="M24,12.5 L24,14.5 M24,33.5 L24,35.5 M12.5,24 L14.5,24 M33.5,24 L35.5,24" />
+        android:pathData="M24,10.5 L24,13 M24,35 L24,37.5 M10.5,24 L13,24 M35,24 L37.5,24" />
 
     <!-- Hour & minute hands -->
     <path
-        android:strokeColor="#F8FAFC"
-        android:strokeWidth="2.2"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M24,15.5 L24,24 L30.5,27.5" />
+        android:pathData="M24,14 L24,24 L31.5,28" />
 
     <!-- Second hand accent -->
     <path
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="1.3"
+        android:strokeColor="#EF4444"
+        android:strokeWidth="1.6"
         android:strokeLineCap="round"
-        android:pathData="M24,24 L18.5,29.5" />
+        android:pathData="M24,24 L17.5,30.5" />
 
     <!-- Center pivot -->
     <path
-        android:fillColor="#38BDF8"
-        android:pathData="M24,22 A2,2 0 1,1 23.99,22 Z" />
+        android:fillColor="#EF4444"
+        android:pathData="M24,21.5 A2.5,2.5 0 1,1 23.99,21.5 Z" />
 
 </vector>

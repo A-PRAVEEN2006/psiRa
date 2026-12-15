@@ -5,29 +5,25 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background -->
+    <!-- Calculator body outline/accent (transparent outer background) -->
     <path
-        android:fillColor="#18181B"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
+        android:fillColor="#1E293B"
+        android:pathData="M12,6 L36,6 C38.2,6 40,7.8 40,10 L40,38 C40,40.2 38.2,42 36,42 L12,42 C9.8,42 8,40.2 8,38 L8,10 C8,7.8 9.8,6 12,6 Z" />
 
-    <!-- Display screen -->
+    <!-- Green One UI display -->
     <path
-        android:fillColor="#27272A"
-        android:pathData="M12,10 L36,10 C37.1,10 38,10.9 38,12 L38,17 C38,18.1 37.1,19 36,19 L12,19 C10.9,19 10,18.1 10,17 L10,12 C10,10.9 10.9,10 12,10 Z" />
+        android:fillColor="#16A34A"
+        android:pathData="M12,10 L36,10 C36.6,10 37,10.4 37,11 L37,16 C37,16.6 36.6,17 36,17 L12,17 C11.4,17 11,16.6 11,16 L11,11 C11,10.4 11.4,10 12,10 Z" />
 
-    <!-- Display digits accent -->
+    <!-- Display digits -->
     <path
-        android:fillColor="#E4E4E7"
-        android:pathData="M27,13.5 L35,13.5 L35,15.5 L27,15.5 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,12.5 L34.5,12.5 L34.5,14.5 L27,14.5 Z" />
 
-    <!-- Row 1 keys -->
-    <path android:fillColor="#52525B" android:pathData="M10,23 C10,21.9 10.9,21 12,21 L15,21 C16.1,21 17,21.9 17,23 L17,26 C17,27.1 16.1,28 15,28 L12,28 C10.9,28 10,27.1 10,26 Z" />
-    <path android:fillColor="#52525B" android:pathData="M20.5,23 C20.5,21.9 21.4,21 22.5,21 L25.5,21 C26.6,21 27.5,21.9 27.5,23 L27.5,26 C27.5,27.1 26.6,28 25.5,28 L22.5,28 C21.4,28 20.5,27.1 20.5,26 Z" />
-    <path android:fillColor="#FF9F0A" android:pathData="M31,23 C31,21.9 31.9,21 33,21 L36,21 C37.1,21 38,21.9 38,23 L38,26 C38,27.1 37.1,28 36,28 L33,28 C31.9,28 31,27.1 31,26 Z" />
-
-    <!-- Row 2 keys -->
-    <path android:fillColor="#52525B" android:pathData="M10,33 C10,31.9 10.9,31 12,31 L15,31 C16.1,31 17,31.9 17,33 L17,36 C17,37.1 16.1,38 15,38 L12,38 C10.9,38 10,37.1 10,36 Z" />
-    <path android:fillColor="#52525B" android:pathData="M20.5,33 C20.5,31.9 21.4,31 22.5,31 L25.5,31 C26.6,31 27.5,31.9 27.5,33 L27.5,36 C27.5,37.1 26.6,38 25.5,38 L22.5,38 C21.4,38 20.5,37.1 20.5,36 Z" />
-    <path android:fillColor="#FF9F0A" android:pathData="M31,33 C31,31.9 31.9,31 33,31 L36,31 C37.1,31 38,31.9 38,33 L38,36 C38,37.1 37.1,38 36,38 L33,38 C31.9,38 31,37.1 31,36 Z" />
+    <!-- Keypad buttons -->
+    <path android:fillColor="#94A3B8" android:pathData="M11,21 h6 v6 h-6 z M21,21 h6 v6 h-6 z" />
+    <path android:fillColor="#F59E0B" android:pathData="M31,21 h6 v6 h-6 z" />
+    <path android:fillColor="#94A3B8" android:pathData="M11,31 h6 v6 h-6 z M21,31 h6 v6 h-6 z" />
+    <path android:fillColor="#22C55E" android:pathData="M31,31 h6 v6 h-6 z" />
 
 </vector>

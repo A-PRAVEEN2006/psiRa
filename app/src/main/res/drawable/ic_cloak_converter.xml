@@ -5,25 +5,19 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background -->
+    <!-- Vibrant bidirectional conversion arrows (transparent background) -->
     <path
-        android:fillColor="#1E3A8A"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
-
-    <!-- Top right-pointing arrow -->
-    <path
-        android:strokeColor="#38BDF8"
-        android:strokeWidth="2.6"
+        android:strokeColor="#2563EB"
+        android:strokeWidth="3.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M13,18 L34,18 M28,12.5 L34,18 L28,23.5" />
+        android:pathData="M10,16 L37,16 M29.5,9.5 L37,16 L29.5,22.5" />
 
-    <!-- Bottom left-pointing arrow -->
     <path
-        android:strokeColor="#F8FAFC"
-        android:strokeWidth="2.6"
+        android:strokeColor="#06B6D4"
+        android:strokeWidth="3.4"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M35,30 L14,30 M20,24.5 L14,30 L20,35.5" />
+        android:pathData="M38,32 L11,32 M18.5,25.5 L11,32 L18.5,38.5" />
 
 </vector>

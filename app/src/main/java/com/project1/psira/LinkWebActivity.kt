@@ -102,12 +102,14 @@ class LinkWebActivity : BaseActivity() {
         val qrUid: String
         val webEphPubB64: String
         val qrType: String
+        val qrEndpoint: String
         try {
             val json = JSONObject(rawJson)
             sessionId = json.optString("sessionId", "").trim()
             qrUid = json.optString("uid", "").trim()
             webEphPubB64 = json.optString("ephPubKey", "").trim()
             qrType = json.optString("type", "").trim()
+            qrEndpoint = json.optString("endpoint", "").trim()
 
             if (sessionId.isEmpty() || webEphPubB64.isEmpty()) {
                 updateStatus("Invalid QR payload: missing sessionId or ephPubKey.", isError = true)
@@ -145,7 +147,16 @@ class LinkWebActivity : BaseActivity() {
                                 put("ephPubKey", androidEphPubB64)
                                 put("encryptedKey", encryptedKeyB64)
                             }
-                            val url = URL("https://us-central1-psira-4c983.cloudfunctions.net/approveWebLogin")
+                            val targetEndpoint = if (
+                                qrEndpoint.startsWith("https://") ||
+                                qrEndpoint.startsWith("http://localhost") ||
+                                qrEndpoint.startsWith("http://10.0.2.2")
+                            ) {
+                                qrEndpoint
+                            } else {
+                                "https://us-central1-psira-4c983.cloudfunctions.net/approveWebLogin"
+                            }
+                            val url = URL(targetEndpoint)
                             val conn = (url.openConnection() as HttpURLConnection).apply {
                                 requestMethod = "POST"
                                 connectTimeout = 15_000

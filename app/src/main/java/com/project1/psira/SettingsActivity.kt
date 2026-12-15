@@ -18,12 +18,14 @@ class SettingsActivity : BaseActivity() {
     private var tvPanicCodeValue: TextView? = null
     private var tvDoubleLayerValue: TextView? = null
     private var tvThemeActiveValue: TextView? = null
-    private var tvUiStyleActiveValue: TextView? = null
     private var tvScreenshotValue: TextView? = null
     private var tvBackgroundSyncValue: TextView? = null
     private var tvBackgroundSyncStatus: TextView? = null
     private var tvTorModeValue: TextView? = null
     private var tvTorModeStatus: TextView? = null
+    private var tvSecurityModeValue: TextView? = null
+    private var tvSecurityModeStatus: TextView? = null
+    private var tvNotifCamouflageValue: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,7 +40,7 @@ class SettingsActivity : BaseActivity() {
         val btnDoubleLayer    = findViewById<View>(R.id.btnDoubleLayer)
         val btnScreenshotControl = findViewById<View>(R.id.btnScreenshotControl)
         val btnThemeSelection = findViewById<View>(R.id.btnThemeSelection)
-        val btnUiStyleSelection = findViewById<View>(R.id.btnUiStyleSelection)
+        val btnSecurityMode   = findViewById<View>(R.id.btnSecurityMode)
         val btnToggleTor      = findViewById<View>(R.id.btnToggleTor)
         val btnVerifyTor      = findViewById<View>(R.id.btnVerifyTor)
         val btnWipeCache      = findViewById<View>(R.id.btnWipeCache)
@@ -50,7 +52,6 @@ class SettingsActivity : BaseActivity() {
         val btnPrivateVault   = findViewById<View>(R.id.btnPrivateVault)
         val btnLinkWebDevice  = findViewById<View>(R.id.btnLinkWebDevice)
         val btnNotifCamouflage= findViewById<View>(R.id.btnNotifCamouflage)
-        val tvNotifCamouflageValue = findViewById<TextView>(R.id.tvNotifCamouflageValue)
 
         tvCloakActiveValue = findViewById(R.id.tvCloakActiveValue)
         tvLogicConfigValue = findViewById(R.id.tvLogicConfigValue)
@@ -58,17 +59,15 @@ class SettingsActivity : BaseActivity() {
         tvDoubleLayerValue = findViewById(R.id.tvDoubleLayerValue)
         tvScreenshotValue = findViewById(R.id.tvScreenshotValue)
         tvThemeActiveValue = findViewById(R.id.tvThemeActiveValue)
-        tvUiStyleActiveValue = findViewById(R.id.tvUiStyleActiveValue)
         tvBackgroundSyncValue = findViewById(R.id.tvBackgroundSyncValue)
         tvBackgroundSyncStatus = findViewById(R.id.tvBackgroundSyncStatus)
         tvTorModeValue = findViewById(R.id.tvTorModeValue)
         tvTorModeStatus = findViewById(R.id.tvTorModeStatus)
+        tvSecurityModeValue = findViewById(R.id.tvSecurityModeValue)
+        tvSecurityModeStatus = findViewById(R.id.tvSecurityModeStatus)
+        tvNotifCamouflageValue = findViewById(R.id.tvNotifCamouflageValue)
 
         updateSettingBadges()
-
-        val isCamouflage = NotificationHelper.isCamouflageEnabled(this)
-        tvNotifCamouflageValue?.text = if (isCamouflage) "ON" else "OFF"
-        tvNotifCamouflageValue?.setTextColor(if (isCamouflage) android.graphics.Color.parseColor("#4CD964") else android.graphics.Color.parseColor("#808080"))
 
         btnNotifCamouflage?.setOnClickListener {
             val current = NotificationHelper.isCamouflageEnabled(this)
@@ -141,15 +140,9 @@ class SettingsActivity : BaseActivity() {
         btnPanicCode.setOnClickListener { showPanicCodeEditor() }
         btnDoubleLayer.setOnClickListener { toggleDoubleLayer() }
         btnScreenshotControl?.setOnClickListener { toggleScreenshotControl() }
+        btnSecurityMode?.setOnClickListener { showSecurityModeSelector() }
         btnThemeSelection.setOnClickListener {
-            startActivity(Intent(this, VisualThemesActivity::class.java).apply {
-                putExtra("INITIAL_TAB", "THEMES")
-            })
-        }
-        btnUiStyleSelection?.setOnClickListener {
-            startActivity(Intent(this, VisualThemesActivity::class.java).apply {
-                putExtra("INITIAL_TAB", "STYLES")
-            })
+            startActivity(Intent(this, VisualThemesActivity::class.java))
         }
 
         btnToggleTor.setOnClickListener {
@@ -388,6 +381,28 @@ class SettingsActivity : BaseActivity() {
         PsiRaDialogs.showDeleteSheet(this, title, "", "CLOSE", tv) {}
     }
 
+    private fun showSecurityModeSelector() {
+        val modes = listOf(SecurityMode.STANDARD, SecurityMode.STEALTH, SecurityMode.FORTRESS)
+        val current = SecurityModeManager.getMode(this)
+        val options = modes.map { mode ->
+            val activeTag = if (mode == current) "  [ACTIVE]" else ""
+            "${mode.displayName.uppercase()}$activeTag — ${mode.description}"
+        }
+        PsiRaDialogs.showOptionsSheet(this, "SECURITY MODE", options) { index ->
+            val selected = modes[index]
+            SecurityModeManager.applyMode(this, selected)
+            applyTorProxy(selected == SecurityMode.FORTRESS)
+            ScreenSecurityHelper.apply(this)
+            updateSettingBadges()
+            val msg = when (selected) {
+                SecurityMode.STANDARD -> "Standard Mode active — psiRa launcher icon restored."
+                SecurityMode.STEALTH -> "Stealth Mode active — App Disguise & Notification Camouflage enabled."
+                SecurityMode.FORTRESS -> "Fortress Mode active — Maximum security, Auto-Lock & TOR enabled."
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun showMaskSelector() {
         val options = StealthManager.LOGICS.map { it.name }
         PsiRaDialogs.showOptionsSheet(this, "SELECT DISGUISE", options) { index ->
@@ -496,7 +511,7 @@ class SettingsActivity : BaseActivity() {
         PsiRaDialogs.showDeleteSheet(this, "DELETE DATA?", "This will delete all your local secrets. Your chat history in the cloud will be safe.", "DELETE") {
             sharedPref.edit().clear().commit()
             applyTorProxy(false)
-            AliasManager.applyCloak(this, "CLOCK")
+            SecurityModeManager.applyMode(this, SecurityMode.STANDARD)
             Toast.makeText(this, "Local data reset to defaults.", Toast.LENGTH_SHORT).show()
             recreate()
         }
@@ -646,9 +661,24 @@ class SettingsActivity : BaseActivity() {
         val customHex = sharedPref.getString("CUSTOM_ACCENT_HEX", "#FFB300") ?: "#FFB300"
         tvThemeActiveValue?.text = if (theme.equals("CUSTOM", ignoreCase = true)) "CUSTOM ($customHex)" else theme
 
-        // 7. UI Style Badge
-        val uiStyle = sharedPref.getString("UI_STYLE", "LIQUID_GLASS") ?: "LIQUID_GLASS"
-        tvUiStyleActiveValue?.text = uiStyle.replace("_", " ")
+        // 7. Security Mode Badge
+        val secMode = SecurityModeManager.getMode(this)
+        tvSecurityModeValue?.text = secMode.id
+        tvSecurityModeValue?.setTextColor(
+            when (secMode) {
+                SecurityMode.STANDARD -> android.graphics.Color.parseColor("#4CD964")
+                SecurityMode.STEALTH -> android.graphics.Color.parseColor("#5856D6")
+                SecurityMode.FORTRESS -> android.graphics.Color.parseColor("#FF3B30")
+            }
+        )
+        tvSecurityModeStatus?.text = secMode.description
+
+        // 7b. Notification Camouflage Badge
+        val isCamouflage = NotificationHelper.isCamouflageEnabled(this)
+        tvNotifCamouflageValue?.text = if (isCamouflage) "ON" else "OFF"
+        tvNotifCamouflageValue?.setTextColor(
+            if (isCamouflage) android.graphics.Color.parseColor("#4CD964") else android.graphics.Color.parseColor("#808080")
+        )
 
         // 8. Background Sync / Battery Optimization Badge
         val isBatteryIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(this)
@@ -676,7 +706,6 @@ class SettingsActivity : BaseActivity() {
         // 10. Apply dynamic accent color to Settings badges & section headers
         val accentColor = DynamicThemeEngine.getAccentColor(this)
         tvThemeActiveValue?.setTextColor(accentColor)
-        tvUiStyleActiveValue?.setTextColor(accentColor)
         tvCloakActiveValue?.setTextColor(accentColor)
         tvLogicConfigValue?.setTextColor(accentColor)
         applyAccentToSettingsHeaders(accentColor)

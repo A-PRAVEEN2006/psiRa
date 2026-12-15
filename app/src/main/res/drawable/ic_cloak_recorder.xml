@@ -5,29 +5,24 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Squircle background -->
+    <!-- Vibrant studio mic foreground (transparent background) -->
     <path
-        android:fillColor="#1C1C1E"
-        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
+        android:fillColor="#EF4444"
+        android:pathData="M24,7 C27.3,7 30,9.7 30,13 L30,24 C30,27.3 27.3,30 24,30 C20.7,30 18,27.3 18,24 L18,13 C18,9.7 20.7,7 24,7 Z" />
 
-    <!-- Subtle red record ring -->
+    <!-- Mic grille highlight -->
     <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FF3B30"
-        android:strokeWidth="1.6"
-        android:pathData="M24,9.5 A14.5,14.5 0 1,1 23.99,9.5 Z" />
-
-    <!-- Microphone capsule -->
-    <path
-        android:fillColor="#F8FAFC"
-        android:pathData="M24,13 C26.2,13 28,14.8 28,17 L28,24 C28,26.2 26.2,28 24,28 C21.8,28 20,26.2 20,24 L20,17 C20,14.8 21.8,13 24,13 Z" />
-
-    <!-- Mic cradle & stand -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#FF3B30"
-        android:strokeWidth="2.2"
+        android:strokeColor="#FCA5A5"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
-        android:pathData="M16.5,24 C16.5,28.1 19.9,31.5 24,31.5 C28.1,31.5 31.5,28.1 31.5,24 M24,31.5 L24,36 M19.5,36 L28.5,36" />
+        android:pathData="M21,14 L27,14 M21,18.5 L27,18.5" />
+
+    <!-- Cradle & stand -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#F87171"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M13.5,24 C13.5,29.8 18.2,34.5 24,34.5 C29.8,34.5 34.5,29.8 34.5,24 M24,34.5 L24,41 M17.5,41 L30.5,41" />
 
 </vector>
