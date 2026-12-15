@@ -27,7 +27,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Infinite spectrum shades &amp; deep space chromatic themes"
+        android:text="Custom accent spectrum &amp; manual hex"
         android:textColor="#8B949E"
         android:textSize="12sp"
         android:layout_marginBottom="16dp" />
@@ -126,11 +126,11 @@
         android:thumbTint="#FFFFFF"
         android:layout_marginBottom="16dp" />
 
-    <!-- SPACE SCIENCE PRESETS -->
+    <!-- ACCENT SWATCHES -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="CELESTIAL &amp; SPACE SCIENCE PRESETS"
+        android:text="ACCENT SWATCHES"
         android:textColor="#00E5FF"
         android:textSize="10sp"
         android:textStyle="bold"
@@ -153,7 +153,7 @@
                 android:id="@+id/btnPresetPulsar"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:text="🌌 Pulsar Cyan"
+                android:text="Cyan"
                 android:textSize="11sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/bg_circle_dark"
@@ -163,7 +163,7 @@
                 android:id="@+id/btnPresetJwst"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:text="🛰️ JWST Gold"
+                android:text="Gold"
                 android:textSize="11sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/bg_circle_dark"
@@ -173,7 +173,7 @@
                 android:id="@+id/btnPresetNebula"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:text="🔭 Nebula Violet"
+                android:text="Violet"
                 android:textSize="11sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/bg_circle_dark"
@@ -183,7 +183,7 @@
                 android:id="@+id/btnPresetSupernova"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:text="💥 Supernova"
+                android:text="Orange"
                 android:textSize="11sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/bg_circle_dark"
@@ -193,7 +193,7 @@
                 android:id="@+id/btnPresetAurora"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:text="🌠 Aurora Green"
+                android:text="Emerald"
                 android:textSize="11sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/bg_circle_dark"
@@ -203,7 +203,7 @@
                 android:id="@+id/btnPresetMars"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:text="🩸 Mars Crimson"
+                android:text="Crimson"
                 android:textSize="11sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/bg_circle_dark" />

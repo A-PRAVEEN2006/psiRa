@@ -26,6 +26,13 @@ open class DisguiseActivity : BaseActivity() {
             finish()
             return
         }
+
+        // Normal mode bypasses all EveryApp guises and launches directly into psiRa
+        if (SecurityModeManager.getMode(this) == SecurityMode.STANDARD) {
+            startActivity(Intent(this, SplashActivity::class.java))
+            finish()
+            return
+        }
         
         ScreenSecurityHelper.apply(this)
 

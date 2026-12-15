@@ -34,7 +34,7 @@ object ThemeStudioHelper {
         PsiRaThemeModel("DESERT",   "Desert Amber",      "#FFD600", "Military Tactical Gold & Sand Grid"),
         PsiRaThemeModel("DEEPSEA",  "Deep Sea Oceanic",  "#00B8D4", "Submarine Stealth Oceanic Teal"),
         PsiRaThemeModel("NOVA",     "Nova Flare",        "#FF6D00", "Sunset Warning Orange & Hazard Grid"),
-        PsiRaThemeModel("COSMOS",   "Deep Cosmos (JWST)","#00E5FF", "Deep Space Telemetry & Infrared Gold (#FFB300)"),
+        PsiRaThemeModel("COSMOS",   "Cosmos Cyan",     "#00E5FF", "High-Contrast Cyan & Amber"),
         PsiRaThemeModel("GHOST",    "Ghost Monolith",    "#9E9E9E", "Minimalist Matte Monochrome Gray")
     )
 
@@ -210,16 +210,16 @@ object ThemeStudioHelper {
 
         btnApplyCustom?.setOnClickListener {
             val hex = String.format("#%06X", (0xFFFFFF and currentSelectedColor))
+            val currentBase = DynamicThemeEngine.getBaseMode(activity)
             prefs.edit {
                 putString("CUSTOM_ACCENT_HEX", hex)
                 putString("APP_THEME", "CUSTOM")
-                putBoolean("IS_DARK_MODE", true)
+                putBoolean("IS_DARK_MODE", currentBase != DynamicThemeEngine.BaseMode.LIGHT)
             }
             Toast.makeText(activity, "Custom accent activated: $hex", Toast.LENGTH_SHORT).show()
             onThemeChanged()
             wheelDialog.dismiss()
             parentDialog?.dismiss()
-            activity.recreate()
         }
 
         wheelDialog.show()

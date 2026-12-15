@@ -10,18 +10,13 @@ enum class SecurityMode(
 ) {
     STANDARD(
         id = "STANDARD",
-        displayName = "Standard",
-        description = "psiRa icon, direct launch, full E2EE"
+        displayName = "Normal",
+        description = "WhatsApp-style direct launch, psiRa icon, full E2EE"
     ),
     STEALTH(
         id = "STEALTH",
         displayName = "Stealth",
-        description = "Disguised app icon & notification camouflage"
-    ),
-    FORTRESS(
-        id = "FORTRESS",
-        displayName = "Fortress",
-        description = "Disguise + 2-Layer + Screenshot Block + Auto-Lock + TOR"
+        description = "EveryApp guise, disguised icon, camouflage & high security"
     );
 
     companion object {
@@ -80,18 +75,9 @@ object SecurityModeManager {
                 val cloak = prefs.getString("CLOAK_TYPE", "CLOCK") ?: "CLOCK"
                 AliasManager.applyCloak(context, cloak)
                 NotificationHelper.setCamouflageEnabled(context, true)
-                prefs.edit {
-                    putBoolean(KEY_AUTO_LOCK_BG, false)
-                }
-            }
-            SecurityMode.FORTRESS -> {
-                val cloak = prefs.getString("CLOAK_TYPE", "CLOCK") ?: "CLOCK"
-                AliasManager.applyCloak(context, cloak)
-                NotificationHelper.setCamouflageEnabled(context, true)
                 ScreenSecurityHelper.setScreenshotsAllowed(context, false)
                 prefs.edit {
                     putBoolean("DOUBLE_LAYER", true)
-                    putBoolean("TOR_MODE", true)
                     putBoolean(KEY_AUTO_LOCK_BG, true)
                 }
             }
@@ -100,6 +86,6 @@ object SecurityModeManager {
 
     fun isFortressAutoLockEnabled(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return getMode(context) == SecurityMode.FORTRESS || prefs.getBoolean(KEY_AUTO_LOCK_BG, false)
+        return getMode(context) == SecurityMode.STEALTH && prefs.getBoolean(KEY_AUTO_LOCK_BG, false)
     }
 }

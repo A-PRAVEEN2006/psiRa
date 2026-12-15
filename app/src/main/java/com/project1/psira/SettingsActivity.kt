@@ -382,7 +382,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun showSecurityModeSelector() {
-        val modes = listOf(SecurityMode.STANDARD, SecurityMode.STEALTH, SecurityMode.FORTRESS)
+        val modes = listOf(SecurityMode.STANDARD, SecurityMode.STEALTH)
         val current = SecurityModeManager.getMode(this)
         val options = modes.map { mode ->
             val activeTag = if (mode == current) "  [ACTIVE]" else ""
@@ -391,13 +391,14 @@ class SettingsActivity : BaseActivity() {
         PsiRaDialogs.showOptionsSheet(this, "SECURITY MODE", options) { index ->
             val selected = modes[index]
             SecurityModeManager.applyMode(this, selected)
-            applyTorProxy(selected == SecurityMode.FORTRESS)
+            if (selected == SecurityMode.STANDARD) {
+                applyTorProxy(false)
+            }
             ScreenSecurityHelper.apply(this)
             updateSettingBadges()
             val msg = when (selected) {
-                SecurityMode.STANDARD -> "Standard Mode active — psiRa launcher icon restored."
-                SecurityMode.STEALTH -> "Stealth Mode active — App Disguise & Notification Camouflage enabled."
-                SecurityMode.FORTRESS -> "Fortress Mode active — Maximum security, Auto-Lock & TOR enabled."
+                SecurityMode.STANDARD -> "Normal Mode active — WhatsApp-style direct launch with psiRa icon."
+                SecurityMode.STEALTH -> "Stealth Mode active — App Disguise, Camouflage & High Security enabled."
             }
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
@@ -663,12 +664,11 @@ class SettingsActivity : BaseActivity() {
 
         // 7. Security Mode Badge
         val secMode = SecurityModeManager.getMode(this)
-        tvSecurityModeValue?.text = secMode.id
+        tvSecurityModeValue?.text = secMode.displayName.uppercase()
         tvSecurityModeValue?.setTextColor(
             when (secMode) {
                 SecurityMode.STANDARD -> android.graphics.Color.parseColor("#4CD964")
                 SecurityMode.STEALTH -> android.graphics.Color.parseColor("#5856D6")
-                SecurityMode.FORTRESS -> android.graphics.Color.parseColor("#FF3B30")
             }
         )
         tvSecurityModeStatus?.text = secMode.description
@@ -726,25 +726,20 @@ class SettingsActivity : BaseActivity() {
 
     private fun showAbout() {
         val about = """
-            PsiRa | Enclave Build v3.7.0
+            PsiRa | Enclave Build v4.0.1
             ----------------------------
-            THE SPECTRE ENCLAVE:
-            Military-grade, zero-trace end-to-end encrypted communication enclave.
+            END-TO-END ENCRYPTED MESSENGER:
+            Zero-trace end-to-end encrypted chats, voice calls, and video calls.
             
-            8-MODULE DECOY ENGINE:
-            Camouflage Disguises: Clock, Calculator, Diary, Voice Memos, Day Planner, Currency Rates, Unit Converter, and Pulse Games (Block Blast & Brick Breaker).
-            
-            DEEP SPACE SCIENCE ENGINE:
-            • Sun-Earth L2 Lagrange Orbital Anchor
-            • Hydrogen Spectral Line (1420.405 MHz) Entropy
-            • Crab Pulsar PSR B0531+21 Sync Beacon
-            • Deep Space Network (DSN) Telemetry Core
+            TWO SECURITY MODES:
+            • Normal: Direct WhatsApp-style messenger with full E2EE.
+            • Stealth: 8-module EveryApp disguise engine (Clock, Calculator, Diary, Voice Memos, Day Planner, Currency, Converter, Pulse Games) + high-security lock.
             
             SECURITY & PRIVACY:
-            • Ephemeral Server Auto-Purge (Local Encrypted Persistence)
+            • ECDH P-256 + AES-256-GCM Message & Media Encryption
+            • WebRTC DTLS-SRTP Encrypted Voice & Video Calls
             • Double-Tick Realtime Delivery & Read Receipts
-            • Infinite 360° Chromatic Color Studio
-            • ECDH P-256 Multi-Era Hybrid Encryption
+            • Ephemeral Local Encrypted Persistence
             
             Website: https://primextech.me
         """.trimIndent()
@@ -753,19 +748,17 @@ class SettingsActivity : BaseActivity() {
 
     private fun showDeepSpaceTelemetry() {
         val telemetry = """
-            🌌 DEEP SPACE NETWORK & COSMIC TELEMETRY
-            ----------------------------------------
-            • Orbital Anchor: Sun-Earth L2 (James Webb Space Telescope)
-            • Distance to L2: 1,500,000 km (Nominal halo orbit)
-            • Neutral Hydrogen Line (H I): 1,420.405751 MHz (λ = 21.1 cm)
-            • Crab Pulsar (PSR B0531+21): Period 33.5028583 ms
-            • Voyager 1 Ephemeris: ~163.2 AU (~24.4 billion km)
-            • Cosmic Microwave Background (CMB): 2.72548 ± 0.00057 K
-            • Enclave Cryptographic Entropy: Cosmic background seed active
+            🛡️ ENCLAVE SECURITY DIAGNOSTICS
+            --------------------------------
+            • Key Exchange: ECDH P-256 (NIST)
+            • Cipher Suite: AES-256-GCM
+            • Voice/Video Transport: WebRTC DTLS-SRTP
+            • Security Mode: ${SecurityModeManager.getMode(this).displayName}
+            • Screenshot Guard: ${if (ScreenSecurityHelper.isScreenshotsAllowed(this)) "Allowed" else "Blocked"}
             
-            Telemetry status: ALL SYSTEMS NOMINAL
+            Status: ALL SYSTEMS NOMINAL
         """.trimIndent()
-        PsiRaDialogs.showDeleteSheet(this, "DEEP COSMOS TELEMETRY", telemetry, "TRANSMIT ACK") {}
+        PsiRaDialogs.showDeleteSheet(this, "ENCLAVE DIAGNOSTICS", telemetry, "CLOSE") {}
     }
 
     private fun showDecoyBriefing() {

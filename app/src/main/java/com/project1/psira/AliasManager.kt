@@ -40,6 +40,15 @@ object AliasManager {
     }
 
     fun applyCloak(context: Context, cloakType: String) {
+        val sharedPref = context.getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
+        sharedPref.edit().putString("CLOAK_TYPE", cloakType.uppercase()).apply()
+
+        // In Normal (STANDARD) mode, keep LauncherStandard active instead of switching to a guise icon
+        if (SecurityModeManager.getMode(context) == SecurityMode.STANDARD) {
+            applyStandardLauncher(context)
+            return
+        }
+
         val pm = context.packageManager
         val packageName = context.packageName
 
@@ -69,9 +78,5 @@ object AliasManager {
                 PackageManager.DONT_KILL_APP
             )
         }
-
-        // Save selection
-        val sharedPref = context.getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
-        sharedPref.edit().putString("CLOAK_TYPE", cloakType.uppercase()).apply()
     }
 }
