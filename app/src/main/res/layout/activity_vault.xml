@@ -31,7 +31,7 @@
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_gallery"
+            android:src="@drawable/ic_vec_gallery"
             app:tint="#7B61FF"
             android:contentDescription="Image Steganography" />
     </RelativeLayout>
@@ -52,7 +52,7 @@
         android:layout_above="@id/bottomNavigationView"
         android:layout_alignParentEnd="true"
         android:layout_margin="16dp"
-        app:srcCompat="@android:drawable/ic_input_add"
+        app:srcCompat="@drawable/ic_vec_add"
         android:backgroundTint="#7B61FF"
         app:tint="#FFFFFF" />
 

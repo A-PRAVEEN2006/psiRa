@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Download, KeyRound, QrCode, RefreshCw, ShieldCheck, Upload, X } from 'lucide-react';
 import {
   exportKeysWithPassphrase,
+  generateEcKeyPair,
   importKeysWithPassphrase,
   listenForQrPairing,
 } from '../crypto/ecdh';
@@ -24,19 +25,35 @@ export function QrSyncModal({ uid, onClose, onSynced }: QrSyncModalProps) {
   const [bundleJson, setBundleJson] = useState('');
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ephKeys, setEphKeys] = useState<{ publicKeyB64: string; privateKey: CryptoKey } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void generateEcKeyPair().then((kp) => {
+      if (!cancelled) {
+        setEphKeys({ publicKeyB64: kp.publicKeyB64, privateKey: kp.privateKey });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
 
   const qrPayload = useMemo(
     () =>
       JSON.stringify({
         sessionId,
         uid,
+        ephPubKey: ephKeys?.publicKeyB64 ?? '',
         createdAt: Date.now(),
       }),
-    [sessionId, uid],
+    [sessionId, uid, ephKeys],
   );
 
   useEffect(() => {
-    if (tab !== 'qr') return;
+    if (tab !== 'qr' || !ephKeys) return;
     setQrStatus('waiting');
     setQrMessage(null);
     const unsub = listenForQrPairing(
@@ -50,9 +67,10 @@ export function QrSyncModal({ uid, onClose, onSynced }: QrSyncModalProps) {
         setQrStatus('error');
         setQrMessage(err.message);
       },
+      ephKeys.privateKey,
     );
     return unsub;
-  }, [sessionId, tab, onSynced]);
+  }, [sessionId, tab, onSynced, ephKeys]);
 
   const handleExport = async () => {
     if (!passphrase.trim()) {

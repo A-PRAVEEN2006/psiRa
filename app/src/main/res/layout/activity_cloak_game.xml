@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -28,10 +29,10 @@
             android:focusable="true">
 
             <FrameLayout
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="@drawable/bg_game_stat_pill"
-                android:padding="8dp">
+                android:padding="6dp">
 
                 <ImageView
                     android:layout_width="match_parent"
@@ -126,15 +127,13 @@
         </LinearLayout>
 
         <!-- RESET ACTIVE GAME -->
-        <TextView
+        <ImageView
             android:id="@+id/btnResetGame"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:gravity="center"
-            android:text="↻"
-            android:textColor="#CBD5E1"
-            android:textSize="18sp"
-            android:textStyle="bold"
+            android:padding="9dp"
+            android:src="@drawable/ic_cloak_vec_refresh"
+            app:tint="#CBD5E1"
             android:background="@drawable/bg_game_stat_pill"
             android:clickable="true"
             android:focusable="true"

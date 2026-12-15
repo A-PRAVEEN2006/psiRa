@@ -100,7 +100,7 @@
             android:layout_height="40dp"
             android:layout_marginStart="8dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_manage"
+            android:src="@drawable/ic_vec_settings"
             app:tint="?attr/colorAccent"
             android:padding="8dp"
             android:contentDescription="Configure Passcode" />

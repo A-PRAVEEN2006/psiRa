@@ -76,7 +76,7 @@ object DisguiseStudioHelper {
             holder.desc.text = item.description
 
             val currentCode = StealthManager.getPass(activity, item.id)
-            holder.codePreview.text = "Unlock Code: $currentCode • Tap ⚙️ to configure"
+            holder.codePreview.text = "Unlock Code: $currentCode • Tap gear to configure"
 
             val isSelected = item.id.equals(activeId, ignoreCase = true)
             if (isSelected) {

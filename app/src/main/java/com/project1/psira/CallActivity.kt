@@ -27,12 +27,21 @@ class CallActivity : AppCompatActivity() {
     private var isMuted = false
     private var isSpeakerOn = false
     private var isCameraOff = false
+    private var isOverlayVisible = true
+    private var isVideoConnected = false
     private var targetName = "Agent"
     private var callConnectedTime = 0L
 
     private var rtcClient: WebRTCClient? = null
+    private lateinit var rootCallLayout: View
+    private lateinit var cardLocalPip: View
+    private lateinit var layoutCallSecurity: View
+    private lateinit var layoutControlDock: View
     private lateinit var tvStatus: TextView
     private lateinit var tvCallTimer: TextView
+    private lateinit var tvMuteLabel: TextView
+    private lateinit var tvSpeakerLabel: TextView
+    private lateinit var tvVideoLabel: TextView
     private lateinit var layoutAcceptCall: View
     private lateinit var layoutCallerCenter: View
     private lateinit var viewAvatarPulse: View
@@ -78,6 +87,10 @@ class CallActivity : AppCompatActivity() {
         isVideoCall = callType == "video"
 
         // Bind UI
+        rootCallLayout = findViewById(R.id.rootCallLayout)
+        cardLocalPip = findViewById(R.id.cardLocalPip)
+        layoutCallSecurity = findViewById(R.id.layoutCallSecurity)
+        layoutControlDock = findViewById(R.id.layoutControlDock)
         findViewById<TextView>(R.id.tvCallerName).text = targetName
         findViewById<TextView>(R.id.tvCallerInitial).text = targetName.take(1).uppercase()
         btnAccept = findViewById(R.id.btnAcceptCall)
@@ -86,6 +99,9 @@ class CallActivity : AppCompatActivity() {
         btnEnd = findViewById(R.id.btnEndCall)
         tvStatus = findViewById(R.id.tvCallStatus)
         tvCallTimer = findViewById(R.id.tvCallTimer)
+        tvMuteLabel = findViewById(R.id.tvMuteLabel)
+        tvSpeakerLabel = findViewById(R.id.tvSpeakerLabel)
+        tvVideoLabel = findViewById(R.id.tvVideoLabel)
         viewAvatarPulse = findViewById(R.id.viewAvatarPulse)
         btnMute = findViewById(R.id.btnMute)
         btnSpeaker = findViewById(R.id.btnSpeaker)
@@ -96,6 +112,7 @@ class CallActivity : AppCompatActivity() {
 
         if (isVideoCall) {
             remoteVideoView.visibility = View.VISIBLE
+            cardLocalPip.visibility = View.VISIBLE
             localVideoView.visibility = View.VISIBLE
             findViewById<View>(R.id.layoutToggleVideo).visibility = View.VISIBLE
             findViewById<View>(R.id.layoutSwitchCamera).visibility = View.VISIBLE
@@ -104,6 +121,14 @@ class CallActivity : AppCompatActivity() {
         startPulseAnimation()
 
         audioManager = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        isSpeakerOn = isVideoCall
+
+        bindControlListeners()
+        setupDraggablePip()
+        setupOverlayTapToggle()
+        applyMuteState()
+        applySpeakerState()
+        if (isVideoCall) applyVideoState()
 
         // ── Step 1: Check permission BEFORE starting anything ──
         val hasAudio = ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -115,9 +140,6 @@ class CallActivity : AppCompatActivity() {
             // Show a waiting state and request permission
             tvStatus.text = if (isVideoCall) "Requesting Camera & Microphone Access..." else "Requesting Microphone Access..."
             layoutAcceptCall.visibility = View.GONE
-            btnEnd.setOnClickListener {
-                if (isCallActive) terminateCall() else finish()
-            }
             val perms = if (isVideoCall) {
                 arrayOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.CAMERA)
             } else {
@@ -176,29 +198,17 @@ class CallActivity : AppCompatActivity() {
     private fun initCallSession() {
         isCallActive = true
 
-        // Audio routing
+        // Audio routing (preserve user's idle/ringing toggles)
         audioManager.mode = android.media.AudioManager.MODE_IN_COMMUNICATION
-        audioManager.isMicrophoneMute = false
-        isSpeakerOn = isVideoCall
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            val devices = audioManager.availableCommunicationDevices
-            val speaker = devices.find { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            if (isSpeakerOn && speaker != null) audioManager.setCommunicationDevice(speaker)
-            else audioManager.clearCommunicationDevice()
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager.isSpeakerphoneOn = isSpeakerOn
-        }
-        if (isSpeakerOn) btnSpeaker.setColorFilter(android.graphics.Color.GREEN) else btnSpeaker.clearColorFilter()
+        applyMuteState()
+        applySpeakerState()
 
         // Wire notification controls → activity
         CallServiceBridge.endCallCallback = { runOnUiThread { terminateCall() } }
         CallServiceBridge.muteCallback = { muted ->
-            isMuted = muted
-            rtcClient?.toggleMute(isMuted)
             runOnUiThread {
-                if (isMuted) btnMute.setColorFilter(android.graphics.Color.RED)
-                else btnMute.clearColorFilter()
+                isMuted = muted
+                applyMuteState()
             }
         }
 
@@ -213,6 +223,7 @@ class CallActivity : AppCompatActivity() {
                 override fun onCallReady() {
                     runOnUiThread {
                         if (isVideoCall) {
+                            isVideoConnected = true
                             layoutCallerCenter.visibility = View.GONE
                         }
                         tvStatus.text = "SECURE CHANNEL ESTABLISHED"
@@ -220,6 +231,8 @@ class CallActivity : AppCompatActivity() {
                         callConnectedTime = System.currentTimeMillis()
                         tvCallTimer.visibility = View.VISIBLE
                         timerHandler.post(timerRunnable)
+                        applyMuteState()
+                        applySpeakerState()
                     }
                 }
                 override fun onCallEnded() {
@@ -245,7 +258,9 @@ class CallActivity : AppCompatActivity() {
             },
             isVideoCall = isVideoCall,
             localRenderer = if (isVideoCall) localVideoView else null,
-            remoteRenderer = if (isVideoCall) remoteVideoView else null
+            remoteRenderer = if (isVideoCall) remoteVideoView else null,
+            initialMuted = isMuted,
+            initialCameraOff = isCameraOff
         )
 
         if (callMode == "OUTGOING") {
@@ -281,8 +296,6 @@ class CallActivity : AppCompatActivity() {
                 }
             }
             db.getReference("calls").child(targetUid).addValueEventListener(outgoingCallListener!!)
-
-            btnEnd.setOnClickListener { terminateCall() }
 
         } else {
             // INCOMING
@@ -320,21 +333,57 @@ class CallActivity : AppCompatActivity() {
                 }
             }
             myCallRef.addValueEventListener(incomingCallListener!!)
+        }
+    }
 
-            btnEnd.setOnClickListener { terminateCall() }
+    private fun bindControlListeners() {
+        btnEnd.setOnClickListener {
+            if (isCallActive) terminateCall() else finish()
         }
 
-        // Mute toggle
         btnMute.setOnClickListener {
             isMuted = !isMuted
-            rtcClient?.toggleMute(isMuted)
-            if (isMuted) btnMute.setColorFilter(android.graphics.Color.RED) else btnMute.clearColorFilter()
+            applyMuteState()
             Toast.makeText(this, if (isMuted) "Mic Muted" else "Mic Active", Toast.LENGTH_SHORT).show()
         }
 
-        // Speaker toggle
         btnSpeaker.setOnClickListener {
             isSpeakerOn = !isSpeakerOn
+            applySpeakerState()
+            Toast.makeText(this, if (isSpeakerOn) "Speaker ON" else "Handset Mode", Toast.LENGTH_SHORT).show()
+        }
+
+        btnToggleVideo.setOnClickListener {
+            isCameraOff = !isCameraOff
+            applyVideoState()
+            Toast.makeText(this, if (isCameraOff) "Camera Off" else "Camera On", Toast.LENGTH_SHORT).show()
+        }
+
+        btnSwitchCamera.setOnClickListener {
+            rtcClient?.switchCamera()
+        }
+    }
+
+    private fun applyMuteState() {
+        try {
+            audioManager.isMicrophoneMute = isMuted
+        } catch (_: Exception) {}
+        rtcClient?.toggleMute(isMuted)
+        if (isMuted) {
+            btnMute.setImageResource(R.drawable.ic_vec_mic_off)
+            btnMute.setColorFilter(android.graphics.Color.parseColor("#FF5252"))
+            tvMuteLabel.text = "Unmute"
+            tvMuteLabel.setTextColor(android.graphics.Color.parseColor("#FF5252"))
+        } else {
+            btnMute.setImageResource(R.drawable.ic_vec_mic)
+            btnMute.clearColorFilter()
+            tvMuteLabel.text = "Mute"
+            tvMuteLabel.setTextColor(android.graphics.Color.parseColor("#B0BEC5"))
+        }
+    }
+
+    private fun applySpeakerState() {
+        try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 val devices = audioManager.availableCommunicationDevices
                 val speaker = devices.find { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
@@ -344,23 +393,88 @@ class CallActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 audioManager.isSpeakerphoneOn = isSpeakerOn
             }
-            if (isSpeakerOn) btnSpeaker.setColorFilter(android.graphics.Color.GREEN) else btnSpeaker.clearColorFilter()
-            Toast.makeText(this, if (isSpeakerOn) "Speaker ON" else "Handset Mode", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {}
+        if (isSpeakerOn) {
+            btnSpeaker.setColorFilter(android.graphics.Color.parseColor("#4CD964"))
+            tvSpeakerLabel.text = "Speaker On"
+            tvSpeakerLabel.setTextColor(android.graphics.Color.parseColor("#4CD964"))
+        } else {
+            btnSpeaker.clearColorFilter()
+            tvSpeakerLabel.text = "Speaker"
+            tvSpeakerLabel.setTextColor(android.graphics.Color.parseColor("#B0BEC5"))
         }
+    }
 
-        // Camera toggle (Video Call)
-        btnToggleVideo.setOnClickListener {
-            isCameraOff = !isCameraOff
-            rtcClient?.toggleVideo(isCameraOff)
-            if (isCameraOff) btnToggleVideo.setColorFilter(android.graphics.Color.RED) else btnToggleVideo.clearColorFilter()
-            localVideoView.visibility = if (isCameraOff) View.GONE else View.VISIBLE
-            Toast.makeText(this, if (isCameraOff) "Camera Off" else "Camera On", Toast.LENGTH_SHORT).show()
+    private fun applyVideoState() {
+        rtcClient?.toggleVideo(isCameraOff)
+        if (isCameraOff) {
+            btnToggleVideo.setColorFilter(android.graphics.Color.parseColor("#FF5252"))
+            tvVideoLabel.text = "Cam Off"
+            tvVideoLabel.setTextColor(android.graphics.Color.parseColor("#FF5252"))
+            cardLocalPip.visibility = View.GONE
+        } else {
+            btnToggleVideo.clearColorFilter()
+            tvVideoLabel.text = "Camera"
+            tvVideoLabel.setTextColor(android.graphics.Color.parseColor("#B0BEC5"))
+            if (isVideoCall) {
+                cardLocalPip.visibility = View.VISIBLE
+                localVideoView.visibility = View.VISIBLE
+            }
         }
+    }
 
-        // Flip camera (Video Call)
-        btnSwitchCamera.setOnClickListener {
-            rtcClient?.switchCamera()
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun setupDraggablePip() {
+        var dX = 0f
+        var dY = 0f
+        cardLocalPip.setOnTouchListener { view, event ->
+            val parent = view.parent as? View ?: return@setOnTouchListener false
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    dX = view.x - event.rawX
+                    dY = view.y - event.rawY
+                    true
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val maxX = (parent.width - view.width).coerceAtLeast(0).toFloat()
+                    val maxY = (parent.height - view.height).coerceAtLeast(0).toFloat()
+                    view.x = (event.rawX + dX).coerceIn(0f, maxX)
+                    view.y = (event.rawY + dY).coerceIn(0f, maxY)
+                    true
+                }
+                else -> false
+            }
         }
+    }
+
+    private fun setupOverlayTapToggle() {
+        val toggleOverlay = View.OnClickListener {
+            if (!isVideoCall || !isVideoConnected) return@OnClickListener
+            isOverlayVisible = !isOverlayVisible
+            val targetAlpha = if (isOverlayVisible) 1f else 0f
+            val targetVisibility = if (isOverlayVisible) View.VISIBLE else View.GONE
+
+            if (isOverlayVisible) {
+                layoutCallSecurity.visibility = View.VISIBLE
+                layoutControlDock.visibility = View.VISIBLE
+            }
+            layoutCallSecurity.animate()
+                .alpha(targetAlpha)
+                .setDuration(200)
+                .withEndAction {
+                    if (!isOverlayVisible) layoutCallSecurity.visibility = targetVisibility
+                }
+                .start()
+            layoutControlDock.animate()
+                .alpha(targetAlpha)
+                .setDuration(200)
+                .withEndAction {
+                    if (!isOverlayVisible) layoutControlDock.visibility = targetVisibility
+                }
+                .start()
+        }
+        remoteVideoView.setOnClickListener(toggleOverlay)
+        rootCallLayout.setOnClickListener(toggleOverlay)
     }
 
     private fun terminateCall() {

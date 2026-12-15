@@ -55,7 +55,7 @@
                 android:layout_width="72dp"
                 android:layout_height="72dp"
                 android:background="@drawable/bg_circle_red"
-                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                android:src="@drawable/ic_vec_call_end"
                 android:tint="#FFFFFF" />
 
             <TextView
@@ -78,7 +78,7 @@
                 android:layout_width="72dp"
                 android:layout_height="72dp"
                 android:background="@drawable/bg_circle_green"
-                android:src="@android:drawable/ic_btn_speak_now"
+                android:src="@drawable/ic_vec_call"
                 android:tint="#FFFFFF" />
 
             <TextView

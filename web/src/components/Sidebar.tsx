@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import {
-  EyeOff,
   FileLock2,
   MessageSquare,
   Plus,
@@ -13,6 +12,7 @@ import {
 import { searchAgentById } from '../services/authService';
 import { createGroup } from '../services/chatService';
 import type { Group, User } from '../types/models';
+import { PsiRaEmblem } from './PsiRaEmblem';
 import { KeySyncBanner } from './QrSyncModal';
 
 export type NavTab = 'chats' | 'groups' | 'notes' | 'settings';
@@ -42,7 +42,7 @@ export function Sidebar({
   activeTarget,
   onSelectTarget,
   onOpenQrSync,
-  onActivateDisguise,
+  onActivateDisguise: _onActivateDisguise,
   mobileHidden,
 }: SidebarProps) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -109,6 +109,9 @@ export function Sidebar({
     <aside className={`sidebar ${mobileHidden ? 'mobile-hidden' : ''}`}>
       <div className="sidebar-header">
         <div className="user-pill">
+          <div className="sidebar-brand-emblem" title="PsiRa Enclave">
+            <PsiRaEmblem size={20} />
+          </div>
           <div className="avatar">
             {(profile?.name ?? 'AG').slice(0, 2).toUpperCase()}
             <span className="online-dot" />
@@ -126,15 +129,7 @@ export function Sidebar({
             title="QR Device Sync & Key Backup"
             onClick={onOpenQrSync}
           >
-            <QrCode size={18} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            title="Engage Disguise Cloak"
-            onClick={onActivateDisguise}
-          >
-            <EyeOff size={18} />
+            <QrCode size={18} strokeWidth={1.9} />
           </button>
         </div>
       </div>
@@ -145,7 +140,7 @@ export function Sidebar({
           className={`nav-tab ${activeTab === 'chats' ? 'active' : ''}`}
           onClick={() => onSelectTab('chats')}
         >
-          <MessageSquare size={16} />
+          <MessageSquare size={16} strokeWidth={1.9} />
           <span>Chats</span>
         </button>
         <button
@@ -153,7 +148,7 @@ export function Sidebar({
           className={`nav-tab ${activeTab === 'groups' ? 'active' : ''}`}
           onClick={() => onSelectTab('groups')}
         >
-          <Users size={16} />
+          <Users size={16} strokeWidth={1.9} />
           <span>Groups</span>
         </button>
         <button
@@ -161,7 +156,7 @@ export function Sidebar({
           className={`nav-tab ${activeTab === 'notes' ? 'active' : ''}`}
           onClick={() => onSelectTab('notes')}
         >
-          <FileLock2 size={16} />
+          <FileLock2 size={16} strokeWidth={1.9} />
           <span>Notes</span>
         </button>
         <button
@@ -169,7 +164,7 @@ export function Sidebar({
           className={`nav-tab ${activeTab === 'settings' ? 'active' : ''}`}
           onClick={() => onSelectTab('settings')}
         >
-          <Settings size={16} />
+          <Settings size={16} strokeWidth={1.9} />
           <span>Settings</span>
         </button>
       </nav>
@@ -178,7 +173,7 @@ export function Sidebar({
 
       <div className="sidebar-search">
         <div className="search-box">
-          <Search size={15} />
+          <Search size={16} strokeWidth={1.9} />
           <input
             type="text"
             placeholder={
@@ -196,7 +191,7 @@ export function Sidebar({
             activeTab === 'groups' ? setShowCreateGroup(true) : setShowNewChat(true)
           }
         >
-          <Plus size={18} />
+          <Plus size={18} strokeWidth={1.9} />
         </button>
       </div>
 
@@ -204,7 +199,7 @@ export function Sidebar({
         {activeTab === 'groups' ? (
           filteredGroups.length === 0 ? (
             <div className="empty-state">
-              <Users size={28} opacity={0.4} />
+              <Users size={28} strokeWidth={1.6} opacity={0.4} />
               <span>No encrypted groups yet. Click + to create one.</span>
             </div>
           ) : (
@@ -237,7 +232,7 @@ export function Sidebar({
           )
         ) : filteredContacts.length === 0 ? (
           <div className="empty-state">
-            <MessageSquare size={28} opacity={0.4} />
+            <MessageSquare size={28} strokeWidth={1.6} opacity={0.4} />
             <span>No direct chats yet. Click + to add an Agent ID.</span>
           </div>
         ) : (
@@ -276,7 +271,7 @@ export function Sidebar({
             <div className="modal-header">
               <h3>New Direct Channel</h3>
               <button type="button" className="icon-btn" onClick={() => setShowNewChat(false)}>
-                <X size={18} />
+                <X size={18} strokeWidth={1.9} />
               </button>
             </div>
             <form onSubmit={handleFindAgent}>
@@ -310,7 +305,7 @@ export function Sidebar({
             <div className="modal-header">
               <h3>Create Encrypted Enclave</h3>
               <button type="button" className="icon-btn" onClick={() => setShowCreateGroup(false)}>
-                <X size={18} />
+                <X size={18} strokeWidth={1.9} />
               </button>
             </div>
             <form onSubmit={handleCreateGroup}>

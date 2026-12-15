@@ -87,14 +87,23 @@
             android:padding="12dp"
             android:inputType="textShortMessage" />
 
-        <Button
-            android:id="@+id/btnGhostSend"
+        <FrameLayout
+            android:id="@+id/btnGhostSendContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="TRANSMIT"
-            android:backgroundTint="#00FF00"
-            android:textColor="#000000"
-            android:enabled="false"/>
+            android:clickable="true"
+            android:focusable="true">
+
+            <Button
+                android:id="@+id/btnGhostSend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="TRANSMIT"
+                android:backgroundTint="#00FF00"
+                android:textColor="#000000"
+                android:alpha="0.45"
+                android:enabled="false"/>
+        </FrameLayout>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

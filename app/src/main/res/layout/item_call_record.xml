@@ -10,7 +10,7 @@
         android:id="@+id/ivType"
         android:layout_width="40dp"
         android:layout_height="40dp"
-        android:src="@android:drawable/sym_call_incoming"
+        android:src="@drawable/ic_vec_call_incoming"
         android:tint="#FFFFFF"
         android:padding="8dp"
         android:background="@drawable/shape_circle_dark"/>

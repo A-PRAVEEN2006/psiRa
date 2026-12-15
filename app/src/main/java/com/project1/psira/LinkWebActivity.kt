@@ -17,6 +17,9 @@ import com.google.firebase.database.ServerValue
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
 
 class LinkWebActivity : BaseActivity() {
 
@@ -88,8 +91,9 @@ class LinkWebActivity : BaseActivity() {
     }
 
     private fun processQrPayload(rawJson: String) {
-        val currentUid = FirebaseAuth.getInstance().currentUser?.uid
-        if (currentUid == null) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        val currentUid = currentUser?.uid
+        if (currentUser == null || currentUid == null) {
             updateStatus("You must be signed in on Android to link a Web device.", isError = true)
             return
         }
@@ -97,14 +101,16 @@ class LinkWebActivity : BaseActivity() {
         val sessionId: String
         val qrUid: String
         val webEphPubB64: String
+        val qrType: String
         try {
             val json = JSONObject(rawJson)
             sessionId = json.optString("sessionId", "").trim()
             qrUid = json.optString("uid", "").trim()
             webEphPubB64 = json.optString("ephPubKey", "").trim()
+            qrType = json.optString("type", "").trim()
 
-            if (sessionId.isEmpty() || qrUid.isEmpty() || webEphPubB64.isEmpty()) {
-                updateStatus("Invalid QR payload: missing sessionId, uid, or ephPubKey.", isError = true)
+            if (sessionId.isEmpty() || webEphPubB64.isEmpty()) {
+                updateStatus("Invalid QR payload: missing sessionId or ephPubKey.", isError = true)
                 return
             }
         } catch (e: Exception) {
@@ -112,13 +118,74 @@ class LinkWebActivity : BaseActivity() {
             return
         }
 
-        if (qrUid != currentUid) {
+        val isWebLogin = qrType == "psira_web_login" || qrUid.isEmpty()
+        if (!isWebLogin && qrUid != currentUid) {
             updateStatus("Account mismatch: Web QR belongs to a different user.", isError = true)
             return
         }
 
         setBusy(true)
         updateStatus("Deriving ephemeral key & encrypting identity key...", isError = false)
+
+        if (isWebLogin) {
+            currentUser.getIdToken(false)
+                .addOnSuccessListener { tokenResult ->
+                    val idToken = tokenResult.token
+                    if (idToken.isNullOrBlank()) {
+                        setBusy(false)
+                        updateStatus("Failed to obtain Firebase ID token.", isError = true)
+                        return@addOnSuccessListener
+                    }
+                    Thread {
+                        try {
+                            val (androidEphPubB64, encryptedKeyB64) =
+                                ECDHKeyManager.encryptPrivateKeyForWebPairing(this, webEphPubB64)
+                            val bodyJson = JSONObject().apply {
+                                put("sessionId", sessionId)
+                                put("ephPubKey", androidEphPubB64)
+                                put("encryptedKey", encryptedKeyB64)
+                            }
+                            val url = URL("https://us-central1-psira-4c983.cloudfunctions.net/approveWebLogin")
+                            val conn = (url.openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                connectTimeout = 15_000
+                                readTimeout = 15_000
+                                doOutput = true
+                                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                                setRequestProperty("Authorization", "Bearer $idToken")
+                            }
+                            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                                writer.write(bodyJson.toString())
+                                writer.flush()
+                            }
+                            val code = conn.responseCode
+                            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                            conn.disconnect()
+
+                            runOnUiThread {
+                                setBusy(false)
+                                if (code in 200..299) {
+                                    updateStatus("✓ Web browser signed in & keys synced!", isError = false, isSuccess = true)
+                                    Toast.makeText(this, "Web login approved!", Toast.LENGTH_LONG).show()
+                                } else {
+                                    updateStatus("Web login failed ($code): $responseText", isError = true)
+                                }
+                            }
+                        } catch (e: Exception) {
+                            runOnUiThread {
+                                setBusy(false)
+                                updateStatus("Web login failed: ${e.message}", isError = true)
+                            }
+                        }
+                    }.start()
+                }
+                .addOnFailureListener { e ->
+                    setBusy(false)
+                    updateStatus("Auth token error: ${e.message}", isError = true)
+                }
+            return
+        }
 
         Thread {
             try {

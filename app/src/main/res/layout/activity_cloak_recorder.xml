@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#1C1C1E">
+    android:background="#111216">
 
     <!-- ── Top Bar ── -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="#1C1C1E"
+        android:layout_height="60dp"
+        android:background="#111216"
         android:paddingHorizontal="20dp">
 
         <TextView
@@ -18,7 +19,8 @@
             android:layout_centerVertical="true"
             android:text="Voice Memos"
             android:textColor="#FFFFFF"
-            android:textSize="20sp"
+            android:textSize="22sp"
+            android:textStyle="bold"
             android:fontFamily="sans-serif-medium" />
 
         <TextView
@@ -32,13 +34,14 @@
             android:textSize="13sp" />
     </RelativeLayout>
 
-    <!-- ── Waveform / recording status area ── -->
+    <!-- ── Studio Timer Card ── -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="120dp"
+        android:layout_height="132dp"
+        android:layout_marginHorizontal="16dp"
         android:orientation="vertical"
         android:gravity="center"
-        android:background="#2C2C2E">
+        android:background="@drawable/bg_cloak_card_dark">
 
         <TextView
             android:id="@+id/tvTimer"
@@ -46,7 +49,7 @@
             android:layout_height="wrap_content"
             android:text="00:00"
             android:textColor="#FFFFFF"
-            android:textSize="40sp"
+            android:textSize="44sp"
             android:fontFamily="monospace" />
 
         <TextView
@@ -62,20 +65,20 @@
     <!-- ── Record button row ── -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="100dp"
+        android:layout_height="108dp"
         android:orientation="horizontal"
         android:gravity="center"
-        android:background="#1C1C1E">
+        android:background="#111216">
 
         <ImageButton
             android:id="@+id/btnRecord"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
+            android:layout_width="74dp"
+            android:layout_height="74dp"
             android:background="@drawable/bg_circle_red"
-            android:src="@drawable/ic_cloak_recorder"
-            android:tint="#FFFFFF"
+            android:src="@drawable/ic_vec_mic"
+            app:tint="#FFFFFF"
             android:scaleType="centerInside"
-            android:padding="18dp"
+            android:padding="20dp"
             android:contentDescription="Record" />
     </LinearLayout>
 
@@ -83,7 +86,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#3A3A3C" />
+        android:background="#262830" />
 
     <!-- ── Recordings list ── -->
     <ListView
@@ -91,7 +94,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:divider="#3A3A3C"
+        android:divider="#262830"
         android:dividerHeight="1dp" />
 
     <!-- ── Empty state ── -->
@@ -104,11 +107,12 @@
         android:gravity="center"
         android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="🎙"
-            android:textSize="40sp" />
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_vec_mic"
+            app:tint="#636366"
+            android:contentDescription="No recordings" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -116,7 +120,7 @@
             android:text="No recordings yet"
             android:textColor="#8E8E93"
             android:textSize="15sp"
-            android:layout_marginTop="8dp" />
+            android:layout_marginTop="10dp" />
     </LinearLayout>
 
 </LinearLayout>

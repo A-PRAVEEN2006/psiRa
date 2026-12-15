@@ -11,7 +11,7 @@ import {
   Phone,
   Reply,
   Send,
-  Shield,
+  ShieldAlert,
   Sparkles,
   Trash2,
   UserPlus,
@@ -19,17 +19,20 @@ import {
   X,
 } from 'lucide-react';
 import { PsiRaConverter } from '../crypto/psiraConverter';
+import { PsiRaEmblem } from './PsiRaEmblem';
 import {
   addMemberByAgentId,
   burnMessage,
   destroyGroup,
   getDirectChannelId,
+  registerPresenceOnDisconnect,
   sendDirectMessage,
   sendGroupMessage,
   setPresence,
   subscribeDirectMessages,
   subscribeGroupMessages,
   subscribePresence,
+  type DecryptedMessage,
 } from '../services/chatService';
 import {
   compressImageToDataUrl,
@@ -55,12 +58,12 @@ export function ChatPane({
   onStartCall,
   onGroupDestroyed,
 }: ChatPaneProps) {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<DecryptedMessage[]>([]);
   const [presence, setPresenceState] = useState<PresenceState>({ online: false, typing: false });
   const [draft, setDraft] = useState('');
   const [encodeCipher, setEncodeCipher] = useState(false);
   const [isBurnable, setIsBurnable] = useState(false);
-  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [replyTo, setReplyTo] = useState<DecryptedMessage | null>(null);
   const [sending, setSending] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
 
@@ -70,12 +73,16 @@ export function ChatPane({
   const [showAddMember, setShowAddMember] = useState(false);
   const [memberAgentId, setMemberAgentId] = useState('');
   const [memberStatus, setMemberStatus] = useState<string | null>(null);
+  const [showDestroyConfirm, setShowDestroyConfirm] = useState(false);
+  const [destroyingGroup, setDestroyingGroup] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const myUid = myProfile.uid ?? '';
   const myName = myProfile.name ?? 'Agent';
+  const myNameRef = useRef(myName);
+  myNameRef.current = myName;
 
   const channelPath =
     target?.kind === 'direct' && target.user.uid
@@ -91,18 +98,31 @@ export function ChatPane({
 
   useEffect(() => {
     setMessages([]);
+    setPresenceState({ online: false, typing: false });
     setReplyTo(null);
     setMediaError(null);
+    setShowDestroyConfirm(false);
+    setShowAddMember(false);
     if (!target || !myUid) return;
 
     if (target.kind === 'direct' && target.user.uid) {
       const targetUid = target.user.uid;
-      const unsubMsgs = subscribeDirectMessages(myUid, targetUid, myName, setMessages);
+      const unsubMsgs = subscribeDirectMessages(
+        myUid,
+        targetUid,
+        () => myNameRef.current,
+        setMessages,
+      );
       const chId = getDirectChannelId(myUid, targetUid);
       const unsubPres = subscribePresence(chId, targetUid, setPresenceState);
       void setPresence(chId, myUid, true, false).catch(() => undefined);
+      void registerPresenceOnDisconnect(chId, myUid).catch(() => undefined);
 
       return () => {
+        if (typingTimeoutRef.current) {
+          clearTimeout(typingTimeoutRef.current);
+          typingTimeoutRef.current = null;
+        }
         unsubMsgs();
         unsubPres();
         void setPresence(chId, myUid, false, false).catch(() => undefined);
@@ -112,7 +132,7 @@ export function ChatPane({
     if (target.kind === 'group' && target.group.id) {
       return subscribeGroupMessages(`group_${target.group.id}`, setMessages);
     }
-  }, [target, myUid, myName]);
+  }, [target, myUid]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -163,6 +183,10 @@ export function ChatPane({
     const trimmed = draft.trim();
     if (!trimmed) return;
     setDraft('');
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = null;
+    }
     if (directChannelId && myUid) {
       void setPresence(directChannelId, myUid, true, false).catch(() => undefined);
     }
@@ -229,18 +253,34 @@ export function ChatPane({
     }
   };
 
-  const handleDestroyGroup = async () => {
-    if (target?.kind !== 'group' || !target.group.id || !myUid) return;
-    await destroyGroup(target.group.id, myUid);
-    onGroupDestroyed?.();
+  const isGroupAdmin =
+    target?.kind === 'group' &&
+    Boolean(
+      myUid && (target.group.createdBy === myUid || target.group.adminUids?.[myUid]),
+    );
+
+  const handleConfirmDestroyGroup = async () => {
+    if (target?.kind !== 'group' || !target.group.id || !myUid || !isGroupAdmin) return;
+    setDestroyingGroup(true);
+    setMediaError(null);
+    try {
+      await destroyGroup(target.group.id, myUid);
+      setShowDestroyConfirm(false);
+      onGroupDestroyed?.();
+    } catch (err) {
+      setMediaError(err instanceof Error ? err.message : 'Failed to destroy group.');
+      setShowDestroyConfirm(false);
+    } finally {
+      setDestroyingGroup(false);
+    }
   };
 
   if (!target) {
     return (
       <div className="main-pane">
         <div className="chat-welcome">
-          <div className="login-logo" style={{ width: 64, height: 64 }}>
-            <Shield size={32} />
+          <div className="login-logo" style={{ width: 68, height: 68, borderRadius: 16 }}>
+            <PsiRaEmblem size={38} />
           </div>
           <h2>PsiRa Encrypted Enclave</h2>
           <p style={{ maxWidth: 400, fontSize: 13, lineHeight: 1.55 }}>
@@ -263,7 +303,7 @@ export function ChatPane({
         <div className="chat-header-info">
           {onBackMobile && (
             <button type="button" className="icon-btn" onClick={onBackMobile} aria-label="Back">
-              <ArrowLeft size={18} />
+              <ArrowLeft size={18} strokeWidth={1.9} />
             </button>
           )}
           <div className="avatar">
@@ -276,7 +316,7 @@ export function ChatPane({
             <div className="chat-header-title">
               <span>{headerTitle}</span>
               <span className="e2ee-badge">
-                <Lock size={10} />
+                <Lock size={11} strokeWidth={2} />
                 E2EE
               </span>
             </div>
@@ -305,7 +345,7 @@ export function ChatPane({
                 title="Voice Call"
                 onClick={() => onStartCall(target.user.uid!, headerTitle, 'voice')}
               >
-                <Phone size={18} />
+                <Phone size={18} strokeWidth={1.9} />
               </button>
               <button
                 type="button"
@@ -313,7 +353,7 @@ export function ChatPane({
                 title="Video Call"
                 onClick={() => onStartCall(target.user.uid!, headerTitle, 'video')}
               >
-                <Video size={18} />
+                <Video size={18} strokeWidth={1.9} />
               </button>
             </>
           ) : (
@@ -324,16 +364,18 @@ export function ChatPane({
                 title="Add Member by Agent ID"
                 onClick={() => setShowAddMember(true)}
               >
-                <UserPlus size={18} />
+                <UserPlus size={18} strokeWidth={1.9} />
               </button>
-              <button
-                type="button"
-                className="icon-btn"
-                title="Destroy Group"
-                onClick={handleDestroyGroup}
-              >
-                <Trash2 size={18} color="var(--danger)" />
-              </button>
+              {isGroupAdmin && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title="Destroy Group"
+                  onClick={() => setShowDestroyConfirm(true)}
+                >
+                  <Trash2 size={18} strokeWidth={1.9} color="var(--danger)" />
+                </button>
+              )}
             </>
           )}
         </div>
@@ -341,9 +383,11 @@ export function ChatPane({
 
       <div className="messages-scroll" ref={scrollRef}>
         {messages.map((msg) => {
-          const isOut = msg.sender === myName;
+          const isOut = Boolean(msg.sender && msg.sender === myName);
           const decodedText =
-            msg.type === 'text' && msg.content ? PsiRaConverter.decodeAny(msg.content) : msg.content;
+            msg.type === 'text' && msg.content && !msg.decryptionFailed
+              ? PsiRaConverter.decodeAny(msg.content)
+              : msg.content;
 
           return (
             <div key={msg.id ?? msg.timestamp} className={`msg-row ${isOut ? 'out' : 'in'}`}>
@@ -359,7 +403,34 @@ export function ChatPane({
                   </div>
                 )}
 
-                {msg.type === 'image' && msg.content ? (
+                {msg.decryptionFailed ? (
+                  <div
+                    className="msg-e2ee-error"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      background: 'rgba(245, 158, 11, 0.14)',
+                      border: '1px solid rgba(245, 158, 11, 0.4)',
+                      color: '#fde68a',
+                      fontSize: 12,
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    <ShieldAlert size={16} strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }} />
+                    <div>
+                      <strong style={{ display: 'block', marginBottom: 2 }}>
+                        E2EE Decryption Failed
+                      </strong>
+                      <span>
+                        Keys may be out of sync. Run <strong>QR Key Sync</strong> in Settings or the
+                        Sidebar to restore decryption.
+                      </span>
+                    </div>
+                  </div>
+                ) : msg.type === 'image' && msg.content ? (
                   <img className="msg-image" src={msg.content} alt="Encrypted attachment" />
                 ) : msg.type === 'voice' && msg.content ? (
                   <audio className="msg-audio" controls src={msg.content} />
@@ -369,7 +440,7 @@ export function ChatPane({
                     href={msg.content}
                     download={`psira-file-${msg.timestamp}`}
                   >
-                    <FileText size={18} color="var(--accent)" />
+                    <FileText size={18} strokeWidth={1.9} color="var(--accent)" />
                     <span>Encrypted Document (Download)</span>
                   </a>
                 ) : (
@@ -379,7 +450,7 @@ export function ChatPane({
                 <div className="msg-meta">
                   {msg.isBurnable && (
                     <span className="burn-pill" title="Burn on read">
-                      <Flame size={11} />
+                      <Flame size={12} strokeWidth={1.9} />
                     </span>
                   )}
                   <span>
@@ -390,9 +461,9 @@ export function ChatPane({
                   </span>
                   {isOut &&
                     (msg.status === 'read' ? (
-                      <CheckCheck size={13} color="#38bdf8" />
+                      <CheckCheck size={14} strokeWidth={2} color="#38bdf8" />
                     ) : (
-                      <Check size={13} />
+                      <Check size={14} strokeWidth={2} />
                     ))}
                 </div>
               </div>
@@ -403,7 +474,7 @@ export function ChatPane({
                   className="msg-action-chip"
                   onClick={() => setReplyTo(msg)}
                 >
-                  <Reply size={11} />
+                  <Reply size={12} strokeWidth={1.9} />
                   Reply
                 </button>
                 {msg.id && channelPath && (
@@ -413,7 +484,7 @@ export function ChatPane({
                     onClick={() => void burnMessage(channelPath, msg.id!)}
                     title="Burn message now"
                   >
-                    <Flame size={11} color="#fb923c" />
+                    <Flame size={12} strokeWidth={1.9} color="#fb923c" />
                     Burn
                   </button>
                 )}
@@ -449,7 +520,7 @@ export function ChatPane({
             </span>
           </div>
           <button type="button" className="icon-btn" onClick={() => setReplyTo(null)}>
-            <X size={16} />
+            <X size={16} strokeWidth={1.9} />
           </button>
         </div>
       )}
@@ -461,7 +532,7 @@ export function ChatPane({
           title="Toggle Tifinagh PsiRa Cipher Encoding"
           onClick={() => setEncodeCipher((v) => !v)}
         >
-          <Sparkles size={18} />
+          <Sparkles size={18} strokeWidth={1.9} />
         </button>
         <button
           type="button"
@@ -469,11 +540,11 @@ export function ChatPane({
           title="Toggle Burn-on-Read (10s)"
           onClick={() => setIsBurnable((v) => !v)}
         >
-          <Flame size={18} color={isBurnable ? '#fb923c' : undefined} />
+          <Flame size={18} strokeWidth={1.9} color={isBurnable ? '#fb923c' : undefined} />
         </button>
 
         <label className="icon-btn" title="Attach Image or File" style={{ cursor: 'pointer' }}>
-          <Paperclip size={18} />
+          <Paperclip size={18} strokeWidth={1.9} />
           <input type="file" hidden onChange={handleFilePick} />
         </label>
 
@@ -504,7 +575,7 @@ export function ChatPane({
             />
             {draft.trim() ? (
               <button type="submit" className="send-btn" disabled={sending} aria-label="Send">
-                <Send size={17} />
+                <Send size={18} strokeWidth={1.9} />
               </button>
             ) : (
               <button
@@ -513,7 +584,7 @@ export function ChatPane({
                 title="Record Voice Note"
                 onClick={handleToggleVoice}
               >
-                <Mic size={19} />
+                <Mic size={18} strokeWidth={1.9} />
               </button>
             )}
           </>
@@ -526,7 +597,7 @@ export function ChatPane({
             <div className="modal-header">
               <h3>Add Agent to Enclave</h3>
               <button type="button" className="icon-btn" onClick={() => setShowAddMember(false)}>
-                <X size={18} />
+                <X size={18} strokeWidth={1.9} />
               </button>
             </div>
             <form onSubmit={handleAddMember}>
@@ -550,6 +621,47 @@ export function ChatPane({
                 Add to Group
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {showDestroyConfirm && target.kind === 'group' && (
+        <div className="modal-backdrop" onClick={() => !destroyingGroup && setShowDestroyConfirm(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Destroy Enclave?</h3>
+              <button
+                type="button"
+                className="icon-btn"
+                disabled={destroyingGroup}
+                onClick={() => setShowDestroyConfirm(false)}
+              >
+                <X size={18} strokeWidth={1.9} />
+              </button>
+            </div>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 16 }}>
+              This will permanently delete <strong>{headerTitle}</strong> and all messages in this
+              group. This action cannot be undone.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={destroyingGroup}
+                onClick={() => setShowDestroyConfirm(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                disabled={destroyingGroup}
+                onClick={() => void handleConfirmDestroyGroup()}
+              >
+                <Trash2 size={15} strokeWidth={1.9} />
+                {destroyingGroup ? 'Destroying...' : 'Destroy Group'}
+              </button>
+            </div>
           </div>
         </div>
       )}

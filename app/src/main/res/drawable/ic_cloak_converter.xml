@@ -1,10 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24"
-    >
-  <path
-      android:fillColor="#757575"
-      android:pathData="M16,17.01V10h-2v7.01h-3L15,21l4,-3.99h-3zM9,3L5,6.99h3V14h2V6.99h3L9,3z"/>
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Squircle background -->
+    <path
+        android:fillColor="#1E3A8A"
+        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
+
+    <!-- Top right-pointing arrow -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M13,18 L34,18 M28,12.5 L34,18 L28,23.5" />
+
+    <!-- Bottom left-pointing arrow -->
+    <path
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M35,30 L14,30 M20,24.5 L14,30 L20,35.5" />
+
 </vector>

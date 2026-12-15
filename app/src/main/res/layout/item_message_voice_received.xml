@@ -93,7 +93,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:background="@drawable/bg_chat_btn_circle"
-                android:src="@android:drawable/ic_media_play"
+                android:src="@drawable/ic_vec_play"
                 android:tint="#FFFFFF"
                 android:padding="6dp" />
 

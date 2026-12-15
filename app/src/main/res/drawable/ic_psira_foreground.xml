@@ -5,24 +5,41 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- A flat, stealthy circular calculator base -->
+    <!-- Adaptive-icon safe zone: centered within [24..84, 21..87] -->
+
+    <!-- Outer tactical shield body -->
     <path
-        android:pathData="M54,14 C31.9,14 14,31.9 14,54 C14,76.1 31.9,94 54,94 C76.1,94 94,76.1 94,54 C94,31.9 76.1,14 54,14 Z"
-        android:fillColor="#1e293b" />
+        android:fillColor="#0B1324"
+        android:strokeColor="#00E676"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="miter"
+        android:pathData="M54,21 L80,29 L80,53 C80,69 68,80 54,87 C40,80 28,69 28,53 L28,29 Z" />
 
-    <!-- Calculator Display Screen -->
+    <!-- Inner geometric facet (left/right tactical bevel) -->
     <path
-        android:pathData="M 30,30 L 78,30 C 80,30 82,32 82,34 L 82,44 C 82,46 80,48 78,48 L 30,48 C 28,48 26,46 26,44 L 26,34 C 26,32 28,30 30,30 Z"
-        android:fillColor="#10b981" />
+        android:fillColor="#111C33"
+        android:pathData="M54,25 L75.5,31.8 L75.5,52.5 C75.5,66 65.5,75.5 54,81.8 L54,25 Z" />
 
-    <!-- Button Row 1 -->
-    <path android:fillColor="#94a3b8" android:pathData="M30,56 l8,0 l0,8 l-8,0 z"/>
-    <path android:fillColor="#94a3b8" android:pathData="M50,56 l8,0 l0,8 l-8,0 z"/>
-    <path android:fillColor="#ef4444" android:pathData="M70,56 l8,0 l0,8 l-8,0 z"/>
+    <!-- Subtle inner tactical frame -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#1E3A5F"
+        android:strokeWidth="1.2"
+        android:pathData="M54,26 L75,32.5 L75,52.5 C75,65.8 65.2,75.2 54,81.5 C42.8,75.2 33,65.8 33,52.5 L33,32.5 Z" />
 
-    <!-- Button Row 2 -->
-    <path android:fillColor="#94a3b8" android:pathData="M30,72 l8,0 l0,8 l-8,0 z"/>
-    <path android:fillColor="#94a3b8" android:pathData="M50,72 l8,0 l0,8 l-8,0 z"/>
-    <path android:fillColor="#3b82f6" android:pathData="M70,72 l8,0 l0,8 l-8,0 z"/>
+    <!-- Stylized geometric Psi (Ψ) emblem: Central spear -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M51.5,34 L54,30.5 L56.5,34 L56.5,68.5 L54,72.5 L51.5,68.5 Z" />
+
+    <!-- Stylized geometric Psi (Ψ) emblem: Angular trident wings -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M38.5,39.5 L42.5,39.5 L42.5,51.5 L47,56 L61,56 L65.5,51.5 L65.5,39.5 L69.5,39.5 L69.5,53.5 L63,60 L45,60 L38.5,53.5 Z" />
+
+    <!-- Precision crossbar accent -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M48,64.5 L60,64.5 L58.5,67 L49.5,67 Z" />
 
 </vector>

@@ -1,6 +1,7 @@
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updateProfile,
@@ -13,11 +14,16 @@ import {
   orderByChild,
   query,
   ref,
+  remove,
   set,
   update,
 } from 'firebase/database';
 import { auth, COMMANDER_EMAIL, db } from '../config/firebase';
-import { clearEcdhCache, initializeKeys } from '../crypto/ecdh';
+import {
+  clearEcdhCache,
+  importEncryptedPrivateKeyFromPairing,
+  initializeKeys,
+} from '../crypto/ecdh';
 import type { OverwatchStatus, User } from '../types/models';
 
 function generateAgentId(): string {
@@ -79,6 +85,52 @@ export async function signIn(email: string, password: string): Promise<FirebaseU
   return user;
 }
 
+export function listenForQrLogin(
+  sessionId: string,
+  webEphPrivateKey: CryptoKey,
+  onApproved: (user: FirebaseUser) => void,
+  onError?: (err: Error) => void,
+): () => void {
+  const loginRef = ref(db, `qr_login/${sessionId}`);
+  let handled = false;
+  return onValue(
+    loginRef,
+    async (snap) => {
+      if (handled) return;
+      const val = snap.val() as {
+        customToken?: string;
+        ephPubKey?: string;
+        encryptedKey?: string;
+        uid?: string;
+      } | null;
+      if (!val?.customToken || !val.ephPubKey || !val.encryptedKey) return;
+      handled = true;
+      try {
+        const cred = await signInWithCustomToken(auth, val.customToken);
+        const user = cred.user;
+        await checkOverwatchAccess(user.uid);
+        await importEncryptedPrivateKeyFromPairing(
+          webEphPrivateKey,
+          val.ephPubKey,
+          val.encryptedKey,
+          user.uid,
+        );
+        await ensureAgentId(user.uid, user.displayName, user.email);
+        await initializeKeys(user.uid);
+        await set(ref(db, `users/${user.uid}/online`), true);
+        await remove(loginRef).catch(() => undefined);
+        onApproved(user);
+      } catch (err) {
+        handled = false;
+        onError?.(err instanceof Error ? err : new Error(String(err)));
+      }
+    },
+    (err) => {
+      onError?.(err);
+    },
+  );
+}
+
 export async function register(
   email: string,
   password: string,
@@ -110,6 +162,22 @@ export async function signOut(): Promise<void> {
   }
   await clearEcdhCache();
   await firebaseSignOut(auth);
+}
+
+export async function updateAgentCodename(uid: string, newName: string): Promise<string> {
+  const cleanName = newName.trim();
+  if (!cleanName) {
+    throw new Error('Codename cannot be empty.');
+  }
+  if (cleanName.length > 32) {
+    throw new Error('Codename must be 32 characters or fewer.');
+  }
+
+  if (auth.currentUser && auth.currentUser.uid === uid) {
+    await updateProfile(auth.currentUser, { displayName: cleanName });
+  }
+  await set(ref(db, `users/${uid}/name`), cleanName);
+  return cleanName;
 }
 
 export function onAuthChange(callback: (user: FirebaseUser | null) => void): () => void {

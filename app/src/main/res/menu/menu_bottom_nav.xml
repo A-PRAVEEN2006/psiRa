@@ -2,7 +2,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_home"
-        android:icon="@android:drawable/ic_menu_compass"
+        android:icon="@drawable/ic_vec_compass"
         android:title="Dashboard" />
     <item
         android:id="@+id/nav_chats"
@@ -14,10 +14,10 @@
         android:title="Groups" />
     <item
         android:id="@+id/nav_death_note"
-        android:icon="@android:drawable/ic_lock_idle_lock"
+        android:icon="@drawable/ic_vec_shield"
         android:title="Secure Vault" />
     <item
         android:id="@+id/nav_settings"
-        android:icon="@android:drawable/ic_menu_preferences"
+        android:icon="@drawable/ic_vec_settings"
         android:title="Settings" />
 </menu>

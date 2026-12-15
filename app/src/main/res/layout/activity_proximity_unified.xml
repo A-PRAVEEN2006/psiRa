@@ -147,7 +147,7 @@
             android:id="@+id/btnNexusSend"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:src="@android:drawable/ic_menu_send"
+            android:src="@drawable/ic_vec_send"
             android:background="@null"
             app:tint="@color/psira_accent"
             android:enabled="false"/>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootCallLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0A0E17">
@@ -9,8 +10,8 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_god_gradient"
-        android:alpha="0.25" />
+        android:alpha="0.25"
+        android:background="@drawable/bg_god_gradient" />
 
     <!-- Full-screen Remote Video Renderer (Video Call Only) -->
     <org.webrtc.SurfaceViewRenderer
@@ -19,64 +20,95 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <!-- Local Picture-in-Picture Video Renderer (Video Call Only) -->
-    <org.webrtc.SurfaceViewRenderer
-        android:id="@+id/localVideoView"
-        android:layout_width="110dp"
-        android:layout_height="155dp"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentEnd="true"
-        android:layout_marginTop="48dp"
-        android:layout_marginEnd="16dp"
-        android:visibility="gone" />
-
-    <!-- ── TOP ENCRYPTION SECURITY BANNER ── -->
+    <!-- ── TOP TRANSLUCENT STATUS / TIMER / E2EE PILL ── -->
     <LinearLayout
         android:id="@+id/layoutCallSecurity"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerHorizontal="true"
-        android:layout_marginTop="48dp"
+        android:layout_marginTop="40dp"
+        android:elevation="8dp"
         android:gravity="center"
         android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_pill_accent"
-            android:backgroundTint="#2000E5FF"
-            android:gravity="center"
+            android:background="@drawable/bg_call_top_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="14dp"
-            android:paddingTop="6dp"
+            android:paddingTop="8dp"
             android:paddingEnd="14dp"
-            android:paddingBottom="6dp">
+            android:paddingBottom="8dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🔒"
-                android:textSize="12sp" />
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:contentDescription="Encrypted"
+                android:src="@drawable/ic_vec_shield"
+                app:tint="#00E5FF" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:letterSpacing="0.08"
-                android:text="END-TO-END ENCRYPTED"
+                android:text="E2EE • P-256"
                 android:textColor="#00E5FF"
                 android:textSize="11sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCallTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_pill_accent"
+                android:backgroundTint="#26FFFFFF"
+                android:letterSpacing="0.1"
+                android:paddingStart="8dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="2dp"
+                android:text="00:00"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvTopSubLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:letterSpacing="0.05"
-            android:text="P-256 ECDH • ZERO-KNOWLEDGE NODE"
-            android:textColor="#607D8B"
+            android:text="ZERO-KNOWLEDGE NODE"
+            android:textColor="#80B0BEC5"
             android:textSize="10sp" />
     </LinearLayout>
+
+    <!-- Draggable Rounded Elevated Local PiP Container (Video Call Only) -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/cardLocalPip"
+        android:layout_width="116dp"
+        android:layout_height="164dp"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="96dp"
+        android:layout_marginEnd="16dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="#121826"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="12dp"
+        app:cardPreventCornerOverlap="false">
+
+        <org.webrtc.SurfaceViewRenderer
+            android:id="@+id/localVideoView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </androidx.cardview.widget.CardView>
 
     <!-- ── CENTER: CALLER AVATAR & CALL TELEMETRY ── -->
     <LinearLayout
@@ -132,47 +164,35 @@
             android:textColor="#00E5FF"
             android:textSize="13sp" />
 
-        <!-- Live Call Timer -->
-        <TextView
-            android:id="@+id/tvCallTimer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:letterSpacing="0.15"
-            android:text="00:00"
-            android:textColor="#E0E0E0"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
         <!-- Subtle Audio Wave Telemetry Indicator -->
         <TextView
             android:id="@+id/tvAudioWave"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:letterSpacing="0.25"
             android:text="••• ❙❙❙ •••"
             android:textColor="#4000E5FF"
             android:textSize="16sp" />
     </LinearLayout>
 
-    <!-- ── BOTTOM: FLOATING GLASS CALL CONTROLS DOCK ── -->
+    <!-- ── BOTTOM: GLASSMORPHIC FLOATING CALL CONTROLS DOCK ── -->
     <LinearLayout
         android:id="@+id/layoutControlDock"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="48dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="40dp"
         android:background="@drawable/bg_call_glass_dock"
+        android:elevation="12dp"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="20dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="20dp">
+        android:paddingStart="12dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="18dp">
 
         <!-- Mute Button Column -->
         <LinearLayout
@@ -184,11 +204,13 @@
 
             <ImageButton
                 android:id="@+id/btnMute"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_circle_dark"
                 android:contentDescription="Mute Audio"
-                android:src="@android:drawable/ic_btn_speak_now"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vec_mic"
                 app:tint="#FFFFFF" />
 
             <TextView
@@ -213,11 +235,13 @@
 
             <ImageButton
                 android:id="@+id/btnAcceptCall"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
+                android:layout_width="62dp"
+                android:layout_height="62dp"
                 android:background="@drawable/bg_circle_green"
                 android:contentDescription="Accept Call"
-                android:src="@android:drawable/ic_menu_call"
+                android:padding="16dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vec_call"
                 app:tint="#FFFFFF" />
 
             <TextView
@@ -239,11 +263,13 @@
 
             <ImageButton
                 android:id="@+id/btnEndCall"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
+                android:layout_width="62dp"
+                android:layout_height="62dp"
                 android:background="@drawable/bg_circle_red"
                 android:contentDescription="End Call"
-                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                android:padding="16dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vec_call_end"
                 app:tint="#FFFFFF" />
 
             <TextView
@@ -265,11 +291,13 @@
 
             <ImageButton
                 android:id="@+id/btnSpeaker"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_circle_dark"
                 android:contentDescription="Speakerphone"
-                android:src="@android:drawable/ic_lock_silent_mode_off"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vec_speaker"
                 app:tint="#FFFFFF" />
 
             <TextView
@@ -294,14 +322,17 @@
 
             <ImageButton
                 android:id="@+id/btnToggleVideo"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_circle_dark"
                 android:contentDescription="Toggle Camera"
-                android:src="@android:drawable/ic_menu_camera"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vec_video"
                 app:tint="#FFFFFF" />
 
             <TextView
+                android:id="@+id/tvVideoLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -322,11 +353,13 @@
 
             <ImageButton
                 android:id="@+id/btnSwitchCamera"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_circle_dark"
                 android:contentDescription="Flip Camera"
-                android:src="@android:drawable/ic_menu_rotate"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_vec_camera_flip"
                 app:tint="#FFFFFF" />
 
             <TextView

@@ -33,7 +33,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
-        android:src="@android:drawable/ic_menu_add"
+        android:src="@drawable/ic_vec_add"
         app:tint="@android:color/white"
         app:backgroundTint="?attr/colorAccent"
         app:layout_constraintBottom_toTopOf="@id/bottomNavGroups"

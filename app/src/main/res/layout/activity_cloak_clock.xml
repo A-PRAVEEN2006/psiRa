@@ -4,20 +4,20 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#0A0E17"
+    android:background="#070B14"
     android:gravity="center_horizontal"
     android:paddingStart="24dp"
     android:paddingEnd="24dp"
-    android:paddingTop="36dp"
+    android:paddingTop="32dp"
     android:paddingBottom="24dp">
 
-    <!-- DIGITAL TIME HEADER -->
+    <!-- DIGITAL TIME HEADER CARD -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center"
-        android:background="@drawable/bg_quoted_reply"
+        android:background="@drawable/bg_cloak_card_dark"
         android:paddingTop="18dp"
         android:paddingBottom="18dp"
         android:paddingStart="20dp"
@@ -29,14 +29,14 @@
             android:layout_height="wrap_content"
             android:format12Hour="hh:mm:ss a"
             android:format24Hour="HH:mm:ss"
-            android:textColor="#00E5FF"
-            android:textSize="36sp"
+            android:textColor="#38BDF8"
+            android:textSize="34sp"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.05"
-            android:shadowColor="#8000E5FF"
+            android:letterSpacing="0.06"
+            android:shadowColor="#6038BDF8"
             android:shadowDx="0"
             android:shadowDy="0"
-            android:shadowRadius="12" />
+            android:shadowRadius="10" />
 
         <TextClock
             android:id="@+id/digitalClockDate"
@@ -44,9 +44,9 @@
             android:layout_height="wrap_content"
             android:format12Hour="EEEE, MMMM d, yyyy"
             android:format24Hour="EEEE, d MMMM yyyy"
-            android:textColor="#8B949E"
-            android:textSize="13sp"
-            android:letterSpacing="0.08"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:letterSpacing="0.1"
             android:textAllCaps="true"
             android:layout_marginTop="4dp" />
     </LinearLayout>
@@ -60,8 +60,8 @@
 
         <com.project1.psira.AnalogClockView
             android:id="@+id/analogClock"
-            android:layout_width="290dp"
-            android:layout_height="290dp"
+            android:layout_width="292dp"
+            android:layout_height="292dp"
             android:layout_gravity="center" />
     </FrameLayout>
 
@@ -72,7 +72,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center"
-        android:background="@drawable/bg_quoted_reply"
+        android:background="@drawable/bg_cloak_card_dark"
         android:paddingTop="14dp"
         android:paddingBottom="14dp"
         android:paddingStart="16dp"
@@ -91,24 +91,26 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="CONCENTRATE"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
+                android:textColor="#F8FAFC"
+                android:textSize="17sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.2"
+                android:letterSpacing="0.18"
                 android:textAllCaps="true" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text=" ✏️"
-                android:textSize="14sp" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="8dp"
+                android:src="@drawable/ic_cloak_vec_edit"
+                app:tint="#38BDF8"
+                android:contentDescription="Edit motto" />
         </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Tap to edit personal motto • Rotate hands to set time"
-            android:textColor="#6E7681"
+            android:text="Tap to edit focus motto"
+            android:textColor="#64748B"
             android:textSize="11sp"
             android:layout_marginTop="4dp" />
     </LinearLayout>

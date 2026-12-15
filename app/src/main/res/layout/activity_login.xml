@@ -148,7 +148,7 @@
                 android:layout_gravity="end|center_vertical"
                 android:layout_marginEnd="4dp"
                 android:padding="10dp"
-                android:src="@android:drawable/ic_menu_view"
+                android:src="@drawable/ic_vec_visibility"
                 android:tint="?attr/colorOnBackground"
                 android:contentDescription="Show password"
                 android:clickable="true"

@@ -93,7 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="200dp"
                     android:scaleType="centerCrop"
-                    android:src="@android:drawable/ic_menu_gallery"
+                    android:src="@drawable/ic_vec_gallery"
                     android:visibility="gone" />
 
                 <!-- Quick 1-Tap Save Button on Received Photo -->
@@ -104,7 +104,7 @@
                     android:layout_gravity="bottom|end"
                     android:layout_margin="8dp"
                     android:background="@drawable/bg_chat_btn_download"
-                    android:src="@android:drawable/stat_sys_download_done"
+                    android:src="@drawable/ic_vec_download_done"
                     android:tint="#FFFFFF"
                     android:padding="8dp"
                     android:contentDescription="Save Photo to Gallery" />
@@ -121,7 +121,7 @@
                     android:id="@+id/ivFileIcon"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:src="@android:drawable/ic_menu_save"
+                    android:src="@drawable/ic_vec_download"
                     app:tint="#A78BFA" />
 
                 <TextView

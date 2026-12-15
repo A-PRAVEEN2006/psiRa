@@ -3,30 +3,78 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFFFFF">
+    android:background="#F2F4F8">
 
-    <TextView
-        android:id="@+id/tvMonth"
+    <!-- Header -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Day Planner"
-        android:textSize="24sp"
-        android:textColor="#000000"
-        android:gravity="center"
-        android:padding="16dp"
-        android:background="#F5F5F5" />
+        android:orientation="vertical"
+        android:background="#FFFFFF"
+        android:elevation="2dp"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="16dp">
 
-    <CalendarView
-        android:id="@+id/calendarView"
+        <TextView
+            android:id="@+id/tvMonth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Day Planner"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#0F172A" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Schedule &amp; upcoming reminders"
+            android:textSize="12sp"
+            android:textColor="#64748B"
+            android:layout_marginTop="2dp" />
+    </LinearLayout>
+
+    <!-- Calendar Card -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
-    
-    <TextView
+        android:layout_weight="1"
+        android:layout_margin="16dp"
+        android:background="@drawable/bg_cloak_card_light"
+        android:padding="8dp"
+        android:orientation="vertical">
+
+        <CalendarView
+            android:id="@+id/calendarView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </LinearLayout>
+
+    <!-- Agenda Card -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/bg_cloak_card_light"
         android:padding="16dp"
-        android:text="No events scheduled for today."
-        android:textColor="#666666" />
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="TODAY'S AGENDA"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"
+            android:textColor="#EF4444" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="No events scheduled for today."
+            android:textSize="14sp"
+            android:textColor="#475569" />
+    </LinearLayout>
 
 </LinearLayout>

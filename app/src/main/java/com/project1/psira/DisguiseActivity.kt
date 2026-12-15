@@ -597,8 +597,8 @@ open class DisguiseActivity : BaseActivity() {
 
                     val ivPlay = v.findViewById<android.widget.ImageView>(R.id.ivPlayPause)
                     val isPlaying = playingFile == rec.file.absolutePath
-                    ivPlay.setImageResource(if (isPlaying) android.R.drawable.ic_media_pause
-                                            else android.R.drawable.ic_media_play)
+                    ivPlay.setImageResource(if (isPlaying) R.drawable.ic_vec_pause
+                                            else R.drawable.ic_vec_play)
 
                     ivPlay.setOnClickListener {
                         if (isRecording) return@setOnClickListener
@@ -713,9 +713,9 @@ open class DisguiseActivity : BaseActivity() {
         val ivRefresh = findViewById<ImageView>(R.id.ivWeatherRefresh)
         var tapCount  = 0
 
-        tvCity.text = "💱  Exchange Rates"
+        tvCity.text = "Exchange Rates"
         tvTemp.text = "--"
-        tvDesc?.text = "Tap ↻ to refresh"
+        tvDesc?.text = "Tap refresh to load rates"
 
         fun fetchRates() {
             tvTemp.text = "…"
@@ -774,9 +774,14 @@ open class DisguiseActivity : BaseActivity() {
         setContentView(R.layout.activity_cloak_converter)
         val etValue = findViewById<EditText>(R.id.etInput)
         val ivConvert = findViewById<ImageView>(R.id.ivConvert)
-        
+        val tvOutput = findViewById<TextView>(R.id.tvOutput)
+
         ivConvert?.setOnClickListener {
-            val input = etValue?.text?.toString() ?: ""
+            val input = etValue?.text?.toString()?.trim() ?: ""
+            val meters = input.toDoubleOrNull()
+            if (meters != null) {
+                tvOutput?.text = "%.2f ft".format(meters * 3.28084)
+            }
             handleInput(input, "CONVERTER")
             Toast.makeText(this, "Units Converted", Toast.LENGTH_SHORT).show()
         }

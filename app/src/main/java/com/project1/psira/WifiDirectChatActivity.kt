@@ -1,11 +1,14 @@
 package com.project1.psira
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.NetworkInfo
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pDevice
 import android.net.wifi.p2p.WifiP2pManager
@@ -13,11 +16,22 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.widget.*
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import java.io.*
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.IOException
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.io.PrintWriter
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -26,7 +40,8 @@ class WifiDirectChatActivity : BaseActivity() {
 
     private lateinit var manager: WifiP2pManager
     private lateinit var channel: WifiP2pManager.Channel
-    private lateinit var receiver: BroadcastReceiver
+    private var receiver: BroadcastReceiver? = null
+    private var isReceiverRegistered = false
     private val intentFilter = IntentFilter()
 
     private lateinit var rvMessages: RecyclerView
@@ -35,7 +50,9 @@ class WifiDirectChatActivity : BaseActivity() {
     private lateinit var tvStatus: TextView
     private lateinit var etMessage: EditText
     private lateinit var btnSend: Button
+    private lateinit var btnSendContainer: FrameLayout
 
+    private var serverSocket: ServerSocket? = null
     private var serverThread: ServerThread? = null
     private var clientThread: ClientThread? = null
     private var dataTransferThread: DataTransferThread? = null
@@ -53,6 +70,9 @@ class WifiDirectChatActivity : BaseActivity() {
         tvStatus = findViewById(R.id.ghostStatusStrip)
         etMessage = findViewById(R.id.etGhostMessage)
         btnSend = findViewById(R.id.btnGhostSend)
+        btnSendContainer = findViewById(R.id.btnGhostSendContainer)
+
+        setSendEnabled(false)
 
         adapter = BluetoothChatAdapter(messageList)
         rvMessages.layoutManager = LinearLayoutManager(this)
@@ -64,7 +84,18 @@ class WifiDirectChatActivity : BaseActivity() {
             startDiscovery()
         }
 
+        btnSendContainer.setOnClickListener {
+            if (!btnSend.isEnabled) {
+                showDisconnectedNotice()
+            }
+        }
+
         btnSend.setOnClickListener {
+            if (!isDataTransferActive()) {
+                setSendEnabled(false)
+                showDisconnectedNotice()
+                return@setOnClickListener
+            }
             val text = etMessage.text.toString()
             if (text.isNotEmpty()) {
                 sendMessage(text)
@@ -75,6 +106,22 @@ class WifiDirectChatActivity : BaseActivity() {
 
         setupIntentFilter()
         checkPermissions()
+    }
+
+    private fun isDataTransferActive(): Boolean {
+        val thread = dataTransferThread
+        return thread != null && thread.isAlive && !thread.socket.isClosed
+    }
+
+    private fun setSendEnabled(enabled: Boolean) {
+        btnSend.isEnabled = enabled
+        btnSend.alpha = if (enabled) 1.0f else 0.45f
+    }
+
+    private fun showDisconnectedNotice() {
+        tvStatus.text = "SIGNAL: NOT CONNECTED"
+        tvStatus.setTextColor(Color.RED)
+        Toast.makeText(this, "Ghost Link not active. Discover and connect to a peer first.", Toast.LENGTH_SHORT).show()
     }
 
     private fun loadLocalArchive() {
@@ -88,8 +135,10 @@ class WifiDirectChatActivity : BaseActivity() {
                     messageList.add(BluetoothMessage(fields[0], fields[1], fields[2] == "1"))
                 }
             }
-            adapter.notifyDataSetChanged()
-            rvMessages.scrollToPosition(messageList.size - 1)
+            if (messageList.isNotEmpty()) {
+                adapter.notifyDataSetChanged()
+                rvMessages.scrollToPosition(messageList.size - 1)
+            }
         }
     }
 
@@ -112,12 +161,28 @@ class WifiDirectChatActivity : BaseActivity() {
         intentFilter.addAction(WifiP2pManager.WIFI_P2P_THIS_DEVICE_CHANGED_ACTION)
     }
 
-    private fun checkPermissions() {
-        val permissions = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.NEARBY_WIFI_DEVICES)
+    private fun hasRequiredWifiPermissions(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.NEARBY_WIFI_DEVICES
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
         }
-        ActivityCompat.requestPermissions(this, permissions.toTypedArray(), 102)
+    }
+
+    private fun checkPermissions() {
+        if (hasRequiredWifiPermissions()) return
+        val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES)
+        } else {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+        ActivityCompat.requestPermissions(this, permissions, 102)
     }
 
     private fun isWifiEnabled(): Boolean {
@@ -125,13 +190,14 @@ class WifiDirectChatActivity : BaseActivity() {
         return wifiManager.isWifiEnabled
     }
 
+    @SuppressLint("MissingPermission")
     private fun startDiscovery() {
         if (!isWifiEnabled()) {
             Toast.makeText(this, "⚠ Wi-Fi must be ON for Ghost Network.", Toast.LENGTH_LONG).show()
             startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS))
             return
         }
-        
+
         val locationManager = getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
         if (!locationManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) {
             Toast.makeText(this, "⚠ Location/GPS must be ON for Node Discovery.", Toast.LENGTH_LONG).show()
@@ -139,16 +205,17 @@ class WifiDirectChatActivity : BaseActivity() {
             return
         }
 
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        if (!hasRequiredWifiPermissions()) {
             checkPermissions()
             return
         }
-        
+
         manager.discoverPeers(channel, object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 tvStatus.text = "SIGNAL: DISCOVERY INITIATED"
-                tvStatus.setTextColor(android.graphics.Color.YELLOW)
+                tvStatus.setTextColor(Color.YELLOW)
             }
+
             override fun onFailure(reason: Int) {
                 val errorMsg = when (reason) {
                     WifiP2pManager.P2P_UNSUPPORTED -> "P2P UNSUPPORTED ON THIS DEVICE"
@@ -157,7 +224,7 @@ class WifiDirectChatActivity : BaseActivity() {
                     else -> "UNKNOWN FAILURE ($reason)"
                 }
                 tvStatus.text = "SIGNAL: $errorMsg"
-                tvStatus.setTextColor(android.graphics.Color.RED)
+                tvStatus.setTextColor(Color.RED)
                 if (reason == WifiP2pManager.BUSY) {
                     handler.postDelayed({ startDiscovery() }, 2000)
                 }
@@ -180,16 +247,23 @@ class WifiDirectChatActivity : BaseActivity() {
         }
     }
 
+    @SuppressLint("MissingPermission")
     private fun connectToPeer(device: WifiP2pDevice) {
+        if (!hasRequiredWifiPermissions()) {
+            checkPermissions()
+            return
+        }
         val config = WifiP2pConfig()
         config.deviceAddress = device.deviceAddress
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         manager.connect(channel, config, object : WifiP2pManager.ActionListener {
             override fun onSuccess() {
                 tvStatus.text = "SIGNAL: HANDSHAKING..."
+                tvStatus.setTextColor(Color.YELLOW)
             }
+
             override fun onFailure(reason: Int) {
-                tvStatus.text = "SIGNAL: HANDSHAKE FAILED"
+                tvStatus.text = "SIGNAL: HANDSHAKE FAILED ($reason)"
+                tvStatus.setTextColor(Color.RED)
             }
         })
     }
@@ -197,26 +271,56 @@ class WifiDirectChatActivity : BaseActivity() {
     private val connectionListener = WifiP2pManager.ConnectionInfoListener { info ->
         if (info.groupFormed && info.isGroupOwner) {
             tvStatus.text = "SIGNAL: NODE PRIMARY"
-            serverThread?.interrupt()
-            serverThread = ServerThread()
-            serverThread?.start()
+            tvStatus.setTextColor(Color.YELLOW)
+            serverThread?.cancel()
+            serverThread = ServerThread().also { it.start() }
         } else if (info.groupFormed) {
+            val hostAddress = info.groupOwnerAddress?.hostAddress
+            if (hostAddress.isNullOrEmpty()) {
+                tvStatus.text = "SIGNAL: INVALID GROUP OWNER"
+                tvStatus.setTextColor(Color.RED)
+                return@ConnectionInfoListener
+            }
             tvStatus.text = "SIGNAL: NODE SECONDARY"
-            clientThread?.interrupt()
-            clientThread = ClientThread(info.groupOwnerAddress.hostAddress!!)
-            clientThread?.start()
+            tvStatus.setTextColor(Color.YELLOW)
+            clientThread?.cancel()
+            clientThread = ClientThread(hostAddress).also { it.start() }
         }
     }
 
     private fun manageSocket(socket: Socket) {
+        dataTransferThread?.cancel()
+        val thread = DataTransferThread(socket)
+        dataTransferThread = thread
+        thread.start()
         handler.post {
             tvStatus.text = "SIGNAL: GHOST LINK ESTABLISHED"
-            tvStatus.setTextColor(android.graphics.Color.GREEN)
-            btnSend.isEnabled = true
+            tvStatus.setTextColor(Color.GREEN)
+            setSendEnabled(true)
         }
-        dataTransferThread?.interrupt()
-        dataTransferThread = DataTransferThread(socket)
-        dataTransferThread?.start()
+    }
+
+    private fun resetConnectionState() {
+        closeConnections()
+        handler.post {
+            setSendEnabled(false)
+            tvStatus.text = "SIGNAL STATUS: DISCONNECTED"
+            tvStatus.setTextColor(Color.parseColor("#666666"))
+        }
+    }
+
+    private fun closeConnections() {
+        dataTransferThread?.cancel()
+        dataTransferThread = null
+        clientThread?.cancel()
+        clientThread = null
+        serverThread?.cancel()
+        serverThread = null
+        try {
+            serverSocket?.close()
+        } catch (_: IOException) {
+        }
+        serverSocket = null
     }
 
     private fun sendMessage(text: String) {
@@ -234,30 +338,109 @@ class WifiDirectChatActivity : BaseActivity() {
     private inner class ServerThread : Thread() {
         override fun run() {
             try {
-                val serverSocket = ServerSocket(8888)
-                val socket = serverSocket.accept()
+                try {
+                    serverSocket?.close()
+                } catch (_: IOException) {
+                }
+                val ss = ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(8888))
+                }
+                serverSocket = ss
+                val socket = ss.accept()
                 manageSocket(socket)
-            } catch (e: Exception) {}
+            } catch (e: Exception) {
+                if (!isInterrupted) {
+                    handler.post {
+                        tvStatus.text = "SIGNAL: SERVER SOCKET ERROR"
+                        tvStatus.setTextColor(Color.RED)
+                    }
+                }
+            }
+        }
+
+        fun cancel() {
+            interrupt()
+            try {
+                serverSocket?.close()
+            } catch (_: IOException) {
+            }
+            serverSocket = null
         }
     }
 
     private inner class ClientThread(val host: String) : Thread() {
+        @Volatile
+        private var activeSocket: Socket? = null
+
         override fun run() {
+            val maxAttempts = 5
+            val retryDelayMs = 1200L
+            var lastError: Exception? = null
+
+            for (attempt in 1..maxAttempts) {
+                if (isInterrupted) return
+                var socket: Socket? = null
+                try {
+                    socket = Socket()
+                    activeSocket = socket
+                    socket.connect(InetSocketAddress(host, 8888), 5000)
+                    manageSocket(socket)
+                    return
+                } catch (e: Exception) {
+                    lastError = e
+                    try {
+                        socket?.close()
+                    } catch (_: IOException) {
+                    }
+                    activeSocket = null
+                    if (isInterrupted) return
+                    if (attempt < maxAttempts) {
+                        handler.post {
+                            tvStatus.text = "SIGNAL: CONNECTING ($attempt/$maxAttempts)..."
+                            tvStatus.setTextColor(Color.YELLOW)
+                        }
+                        try {
+                            sleep(retryDelayMs)
+                        } catch (_: InterruptedException) {
+                            return
+                        }
+                    }
+                }
+            }
+
+            if (!isInterrupted) {
+                handler.post {
+                    setSendEnabled(false)
+                    tvStatus.text = "SIGNAL: CONNECTION FAILED (${lastError?.localizedMessage ?: "TIMEOUT"})"
+                    tvStatus.setTextColor(Color.RED)
+                    Toast.makeText(
+                        this@WifiDirectChatActivity,
+                        "Failed to establish Ghost Link after $maxAttempts attempts.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
+        fun cancel() {
+            interrupt()
             try {
-                val socket = Socket()
-                socket.connect(InetSocketAddress(host, 8888), 5000)
-                manageSocket(socket)
-            } catch (e: Exception) {}
+                activeSocket?.close()
+            } catch (_: IOException) {
+            }
+            activeSocket = null
         }
     }
 
     private inner class DataTransferThread(val socket: Socket) : Thread() {
         private val inputStream = socket.getInputStream()
         private val outputStream = socket.getOutputStream()
+
         override fun run() {
             val reader = BufferedReader(InputStreamReader(inputStream))
-            while (true) {
-                try {
+            try {
+                while (!isInterrupted && !socket.isClosed) {
                     val received = reader.readLine() ?: break
                     val decoded = try {
                         AESEncryption.decryptWithKey(received, AESEncryption.GLOBAL_GROUP_KEY)
@@ -270,37 +453,128 @@ class WifiDirectChatActivity : BaseActivity() {
                         rvMessages.scrollToPosition(messageList.size - 1)
                         saveLocalArchive()
                     }
-                } catch (e: Exception) {
-                    handler.post { tvStatus.text = "SIGNAL: LINK TERMINATED" }
-                    break
+                }
+            } catch (_: Exception) {
+            } finally {
+                try {
+                    socket.close()
+                } catch (_: IOException) {
+                }
+                if (!isInterrupted) {
+                    handler.post {
+                        if (dataTransferThread === this@DataTransferThread) {
+                            dataTransferThread = null
+                            setSendEnabled(false)
+                            tvStatus.text = "SIGNAL: LINK TERMINATED"
+                            tvStatus.setTextColor(Color.RED)
+                        }
+                    }
                 }
             }
         }
+
         fun write(data: String) {
             Thread {
                 try {
-                    val writer = PrintWriter(BufferedWriter(OutputStreamWriter(outputStream)), true)
-                    writer.println(data)
-                } catch (e: Exception) {}
+                    synchronized(outputStream) {
+                        val writer = PrintWriter(BufferedWriter(OutputStreamWriter(outputStream)), true)
+                        writer.println(data)
+                    }
+                } catch (e: Exception) {
+                    handler.post {
+                        tvStatus.text = "SIGNAL: SEND FAILED"
+                        tvStatus.setTextColor(Color.RED)
+                    }
+                }
             }.start()
+        }
+
+        fun cancel() {
+            interrupt()
+            try {
+                socket.close()
+            } catch (_: IOException) {
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                when (intent.action) {
-                    WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> manager.requestPeers(channel, peerListListener)
-                    WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> manager.requestConnectionInfo(channel, connectionListener)
+        if (receiver == null) {
+            receiver = object : BroadcastReceiver() {
+                @SuppressLint("MissingPermission")
+                override fun onReceive(context: Context, intent: Intent) {
+                    when (intent.action) {
+                        WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION -> {
+                            val state = intent.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE, -1)
+                            if (state == WifiP2pManager.WIFI_P2P_STATE_ENABLED) {
+                                if (!isDataTransferActive()) {
+                                    tvStatus.text = "SIGNAL: WIFI P2P READY"
+                                    tvStatus.setTextColor(Color.parseColor("#00FF00"))
+                                }
+                            } else {
+                                resetConnectionState()
+                                handler.post {
+                                    tvStatus.text = "SIGNAL: WIFI P2P DISABLED"
+                                    tvStatus.setTextColor(Color.RED)
+                                }
+                            }
+                        }
+
+                        WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> {
+                            if (hasRequiredWifiPermissions()) {
+                                manager.requestPeers(channel, peerListListener)
+                            }
+                        }
+
+                        WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> {
+                            @Suppress("DEPRECATION")
+                            val networkInfo = IntentCompat.getParcelableExtra(
+                                intent,
+                                WifiP2pManager.EXTRA_NETWORK_INFO,
+                                NetworkInfo::class.java
+                            )
+                            if (networkInfo?.isConnected == true) {
+                                if (hasRequiredWifiPermissions()) {
+                                    manager.requestConnectionInfo(channel, connectionListener)
+                                }
+                            } else {
+                                resetConnectionState()
+                            }
+                        }
+                    }
                 }
             }
         }
-        registerReceiver(receiver, intentFilter)
+        if (!isReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                receiver,
+                intentFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            isReceiverRegistered = true
+        }
     }
 
     override fun onPause() {
         super.onPause()
-        unregisterReceiver(receiver)
+        if (isReceiverRegistered) {
+            try {
+                receiver?.let { unregisterReceiver(it) }
+            } catch (_: IllegalArgumentException) {
+            } finally {
+                isReceiverRegistered = false
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacksAndMessages(null)
+        if (ghostScanDialog?.isShowing == true) {
+            ghostScanDialog?.dismiss()
+        }
+        closeConnections()
     }
 }

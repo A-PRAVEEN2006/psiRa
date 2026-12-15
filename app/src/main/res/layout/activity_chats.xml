@@ -32,7 +32,7 @@
             android:layout_height="40dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:src="@android:drawable/ic_menu_call"
+            android:src="@drawable/ic_vec_call"
             app:tint="?attr/colorAccent"
             android:padding="8dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"

@@ -89,7 +89,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="200dp"
                 android:scaleType="centerCrop"
-                android:src="@android:drawable/ic_menu_gallery"
+                android:src="@drawable/ic_vec_gallery"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -103,7 +103,7 @@
                     android:id="@+id/ivFileIcon"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:src="@android:drawable/ic_menu_save"
+                    android:src="@drawable/ic_vec_save"
                     app:tint="#FFFFFF" />
 
                 <TextView

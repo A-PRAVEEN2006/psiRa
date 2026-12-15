@@ -20,6 +20,10 @@ class SettingsActivity : BaseActivity() {
     private var tvThemeActiveValue: TextView? = null
     private var tvUiStyleActiveValue: TextView? = null
     private var tvScreenshotValue: TextView? = null
+    private var tvBackgroundSyncValue: TextView? = null
+    private var tvBackgroundSyncStatus: TextView? = null
+    private var tvTorModeValue: TextView? = null
+    private var tvTorModeStatus: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +59,10 @@ class SettingsActivity : BaseActivity() {
         tvScreenshotValue = findViewById(R.id.tvScreenshotValue)
         tvThemeActiveValue = findViewById(R.id.tvThemeActiveValue)
         tvUiStyleActiveValue = findViewById(R.id.tvUiStyleActiveValue)
+        tvBackgroundSyncValue = findViewById(R.id.tvBackgroundSyncValue)
+        tvBackgroundSyncStatus = findViewById(R.id.tvBackgroundSyncStatus)
+        tvTorModeValue = findViewById(R.id.tvTorModeValue)
+        tvTorModeStatus = findViewById(R.id.tvTorModeStatus)
 
         updateSettingBadges()
 
@@ -77,19 +85,6 @@ class SettingsActivity : BaseActivity() {
         }
 
         val btnBackgroundSync = findViewById<View>(R.id.btnBackgroundSync)
-        val tvBackgroundSyncValue = findViewById<TextView>(R.id.tvBackgroundSyncValue)
-        val tvBackgroundSyncStatus = findViewById<TextView>(R.id.tvBackgroundSyncStatus)
-
-        val isBatteryIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(this)
-        if (isBatteryIgnored) {
-            tvBackgroundSyncValue?.text = "UNRESTRICTED"
-            tvBackgroundSyncValue?.setTextColor(android.graphics.Color.parseColor("#4CD964"))
-            tvBackgroundSyncStatus?.text = "Real-time alerts active even when app is closed"
-        } else {
-            tvBackgroundSyncValue?.text = "RESTRICTED"
-            tvBackgroundSyncValue?.setTextColor(android.graphics.Color.parseColor("#FF9F43"))
-            tvBackgroundSyncStatus?.text = "Tap to allow background alerts without sleep delay"
-        }
 
         btnBackgroundSync?.setOnClickListener {
             SignalBackgroundService.start(this)
@@ -146,11 +141,15 @@ class SettingsActivity : BaseActivity() {
         btnPanicCode.setOnClickListener { showPanicCodeEditor() }
         btnDoubleLayer.setOnClickListener { toggleDoubleLayer() }
         btnScreenshotControl?.setOnClickListener { toggleScreenshotControl() }
-        btnThemeSelection.setOnClickListener { 
-            startActivity(Intent(this, VisualThemesActivity::class.java))
+        btnThemeSelection.setOnClickListener {
+            startActivity(Intent(this, VisualThemesActivity::class.java).apply {
+                putExtra("INITIAL_TAB", "THEMES")
+            })
         }
         btnUiStyleSelection?.setOnClickListener {
-            startActivity(Intent(this, VisualThemesActivity::class.java))
+            startActivity(Intent(this, VisualThemesActivity::class.java).apply {
+                putExtra("INITIAL_TAB", "STYLES")
+            })
         }
 
         btnToggleTor.setOnClickListener {
@@ -158,11 +157,15 @@ class SettingsActivity : BaseActivity() {
             val newTorMode = !isTorOnNow
             sharedPref.edit().putBoolean("TOR_MODE", newTorMode).apply()
             applyTorProxy(newTorMode)
-            val msg = if (newTorMode)
-                "🧅 TOR Mode ON — Your IP is now hidden. Speed reduced ~3×."
-            else
-                "⚡ Direct Mode ON — Full speed. E2EE still active."
-            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            if (newTorMode) {
+                tvTorModeValue?.text = "CHECKING"
+                tvTorModeValue?.setTextColor(android.graphics.Color.parseColor("#FF9F43"))
+                tvTorModeStatus?.text = "Checking Orbot SOCKS5 at 127.0.0.1:9050..."
+                checkTorDaemonAsync(promptIfMissing = true)
+            } else {
+                updateTorBadge(isTorOn = false, isDaemonRunning = false)
+                Toast.makeText(this, "⚡ Direct Mode ON — Full speed. E2EE still active.", Toast.LENGTH_LONG).show()
+            }
         }
 
         btnVerifyTor.setOnClickListener {
@@ -200,6 +203,63 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    private fun isTorDaemonReachable(): Boolean {
+        return try {
+            val sock = java.net.Socket()
+            sock.connect(java.net.InetSocketAddress("127.0.0.1", 9050), 2_000)
+            sock.close()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun checkTorDaemonAsync(promptIfMissing: Boolean) {
+        Thread {
+            val reachable = isTorDaemonReachable()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val isTorStillOn = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
+                    .getBoolean("TOR_MODE", false)
+                updateTorBadge(isTorOn = isTorStillOn, isDaemonRunning = reachable)
+                if (promptIfMissing && isTorStillOn) {
+                    if (reachable) {
+                        Toast.makeText(
+                            this,
+                            "🧅 TOR Mode ON — Orbot proxy active (127.0.0.1:9050). Speed reduced ~3×.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } else {
+                        showTorVerifyResult(
+                            TorVerifyResult(
+                                isTor = false,
+                                ip = "N/A",
+                                country = "??",
+                                error = "NO_DAEMON"
+                            )
+                        )
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun updateTorBadge(isTorOn: Boolean, isDaemonRunning: Boolean) {
+        if (!isTorOn) {
+            tvTorModeValue?.text = "OFF"
+            tvTorModeValue?.setTextColor(android.graphics.Color.parseColor("#808080"))
+            tvTorModeStatus?.text = "Direct connection (E2EE active)"
+        } else if (isDaemonRunning) {
+            tvTorModeValue?.text = "ACTIVE"
+            tvTorModeValue?.setTextColor(android.graphics.Color.parseColor("#4CD964"))
+            tvTorModeStatus?.text = "Orbot SOCKS5 reachable at 127.0.0.1:9050"
+        } else {
+            tvTorModeValue?.text = "NO ORBOT"
+            tvTorModeValue?.setTextColor(android.graphics.Color.parseColor("#FF9F43"))
+            tvTorModeStatus?.text = "Orbot not running at 127.0.0.1:9050 — start Orbot"
+        }
+    }
+
     /**
      * Checks if a SOCKS5 proxy is reachable at 127.0.0.1:9050, then connects through
      * it to check.torproject.org using an EXPLICIT proxy (Android ignores system properties).
@@ -210,12 +270,7 @@ class SettingsActivity : BaseActivity() {
 
         Thread {
             // Step 1: Check if a SOCKS5 server is actually running at 127.0.0.1:9050
-            val isDaemonRunning = try {
-                val sock = java.net.Socket()
-                sock.connect(java.net.InetSocketAddress("127.0.0.1", 9050), 2_000)
-                sock.close()
-                true
-            } catch (_: Exception) { false }
+            val isDaemonRunning = isTorDaemonReachable()
 
             if (isTorModeOn && !isDaemonRunning) {
                 // TOR mode is ON but no daemon is running
@@ -353,6 +408,11 @@ class SettingsActivity : BaseActivity() {
 
     private fun showStealthPasscodeEditor() {
         val sharedPref = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
+        val activeCloak = sharedPref.getString("CLOAK_TYPE", "CLOCK")?.uppercase() ?: "CLOCK"
+        val logic = StealthManager.getLogic(activeCloak)
+        val currentPass = StealthManager.getPass(this, activeCloak)
+        val cloakLabel = logic?.name ?: activeCloak
+
         val pad = (16 * resources.displayMetrics.density).toInt()
         val padV = (14 * resources.displayMetrics.density).toInt()
         val input = EditText(this).apply {
@@ -360,23 +420,31 @@ class SettingsActivity : BaseActivity() {
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            hint = "New Password"
-            setText(sharedPref.getString("VAULT_PASS", "unlockpsira"))
+            hint = "New Passcode"
+            setText(currentPass)
             setTextColor(android.graphics.Color.WHITE)
             setHintTextColor(android.graphics.Color.GRAY)
             setBackgroundResource(R.drawable.bg_rounded_input)
             setPadding(pad, padV, pad, padV)
             setSingleLine(true)
         }
-        PsiRaDialogs.showDeleteSheet(this, "APP PASSWORD", "Set the code to unlock the app from your disguise.", "SAVE", input) {
+        PsiRaDialogs.showDeleteSheet(
+            this,
+            "APP PASSWORD ($activeCloak)",
+            "Set the unlock code for $cloakLabel (${logic?.hint ?: "Passcode"}).",
+            "SAVE",
+            input
+        ) {
             val v = input.text.toString().trim()
             if (v.isNotEmpty()) {
                 sharedPref.edit {
-                    putString("VAULT_PASS", v)
-                    putString("PASS_CALCULATOR", v)
-                    putBoolean("CALC_PASS_SET", true)
+                    putString("PASS_$activeCloak", v)
+                    if (activeCloak == "CALCULATOR") {
+                        putString("VAULT_PASS", v)
+                        putBoolean("CALC_PASS_SET", true)
+                    }
                 }
-                Toast.makeText(this, "Password saved.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "$cloakLabel passcode saved.", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -426,8 +494,11 @@ class SettingsActivity : BaseActivity() {
     private fun wipeCache() {
         val sharedPref = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
         PsiRaDialogs.showDeleteSheet(this, "DELETE DATA?", "This will delete all your local secrets. Your chat history in the cloud will be safe.", "DELETE") {
-            sharedPref.edit { clear() }
-            Toast.makeText(this, "Data Deleted.", Toast.LENGTH_SHORT).show()
+            sharedPref.edit().clear().commit()
+            applyTorProxy(false)
+            AliasManager.applyCloak(this, "CLOCK")
+            Toast.makeText(this, "Local data reset to defaults.", Toast.LENGTH_SHORT).show()
+            recreate()
         }
     }
 
@@ -441,24 +512,38 @@ class SettingsActivity : BaseActivity() {
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
             if (user != null) {
                 val uid = user.uid
-                val db = com.google.firebase.database.FirebaseDatabase.getInstance()
-                db.getReference("users").child(uid).removeValue()
-                db.getReference("user_vault").child(uid).removeValue()
-                VaultAuthHelper.wipeLocalVault(this)
-                getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE).edit().clear().apply()
-                getSharedPreferences("PsiRa_Presence", Context.MODE_PRIVATE).edit().clear().apply()
-
-                user.delete().addOnCompleteListener {
-                    try {
-                        com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
-                    } catch (_: Exception) {}
-                    Toast.makeText(this, "Account successfully deleted.", Toast.LENGTH_LONG).show()
-                    val intent = Intent(this, LoginActivity::class.java).apply {
-                        putExtra("FORCE_LOGOUT_REASON", "Your account was successfully deleted.")
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                user.delete().addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        val db = com.google.firebase.database.FirebaseDatabase.getInstance()
+                        db.getReference("users").child(uid).removeValue()
+                        db.getReference("user_vault").child(uid).removeValue()
+                        VaultAuthHelper.wipeLocalVault(this)
+                        getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE).edit().clear().apply()
+                        getSharedPreferences("PsiRa_Presence", Context.MODE_PRIVATE).edit().clear().apply()
+                        try {
+                            com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+                        } catch (_: Exception) {}
+                        Toast.makeText(this, "Account successfully deleted.", Toast.LENGTH_LONG).show()
+                        val intent = Intent(this, LoginActivity::class.java).apply {
+                            putExtra("FORCE_LOGOUT_REASON", "Your account was successfully deleted.")
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+                        startActivity(intent)
+                        finishAffinity()
+                    } else {
+                        val ex = task.exception
+                        if (ex is com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+                            PsiRaDialogs.showDeleteSheet(
+                                this,
+                                "RE-AUTHENTICATION REQUIRED",
+                                "For your security, deleting your account requires a recent sign-in.\n\nPlease sign out, log back in, and try deleting your account again.",
+                                "OK"
+                            ) {}
+                        } else {
+                            val reason = ex?.localizedMessage ?: "Unknown error"
+                            Toast.makeText(this, "Account deletion failed: $reason", Toast.LENGTH_LONG).show()
+                        }
                     }
-                    startActivity(intent)
-                    finishAffinity()
                 }
             }
         }
@@ -565,7 +650,30 @@ class SettingsActivity : BaseActivity() {
         val uiStyle = sharedPref.getString("UI_STYLE", "LIQUID_GLASS") ?: "LIQUID_GLASS"
         tvUiStyleActiveValue?.text = uiStyle.replace("_", " ")
 
-        // 8. Apply dynamic accent color to Settings badges & section headers
+        // 8. Background Sync / Battery Optimization Badge
+        val isBatteryIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(this)
+        if (isBatteryIgnored) {
+            tvBackgroundSyncValue?.text = "UNRESTRICTED"
+            tvBackgroundSyncValue?.setTextColor(android.graphics.Color.parseColor("#4CD964"))
+            tvBackgroundSyncStatus?.text = "Real-time alerts active even when app is closed"
+        } else {
+            tvBackgroundSyncValue?.text = "RESTRICTED"
+            tvBackgroundSyncValue?.setTextColor(android.graphics.Color.parseColor("#FF9F43"))
+            tvBackgroundSyncStatus?.text = "Tap to allow background alerts without sleep delay"
+        }
+
+        // 9. TOR Mode Badge & Daemon Reachability
+        val isTorOn = sharedPref.getBoolean("TOR_MODE", false)
+        if (isTorOn) {
+            tvTorModeValue?.text = "CHECKING"
+            tvTorModeValue?.setTextColor(android.graphics.Color.parseColor("#FF9F43"))
+            tvTorModeStatus?.text = "Checking Orbot SOCKS5 at 127.0.0.1:9050..."
+            checkTorDaemonAsync(promptIfMissing = false)
+        } else {
+            updateTorBadge(isTorOn = false, isDaemonRunning = false)
+        }
+
+        // 10. Apply dynamic accent color to Settings badges & section headers
         val accentColor = DynamicThemeEngine.getAccentColor(this)
         tvThemeActiveValue?.setTextColor(accentColor)
         tvUiStyleActiveValue?.setTextColor(accentColor)

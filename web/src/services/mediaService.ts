@@ -4,12 +4,25 @@ import { decryptFromContact, encryptForContact } from '../crypto/ecdh';
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB safety limit for RTDB payloads
 
 export function readFileAsDataUrl(file: Blob): Promise<string> {
+  if (file.size === 0) {
+    return Promise.reject(new Error('Cannot attach an empty file.'));
+  }
   if (file.size > MAX_MEDIA_BYTES) {
-    return Promise.reject(new Error('File exceeds 5 MB encrypted relay limit.'));
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    return Promise.reject(
+      new Error(`File (${sizeMb} MB) exceeds 5 MB encrypted relay limit.`),
+    );
   }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) {
+        reject(new Error('Failed to read file contents.'));
+        return;
+      }
+      resolve(result);
+    };
     reader.onerror = () => reject(reader.error ?? new Error('Failed to read file.'));
     reader.readAsDataURL(file);
   });
@@ -72,35 +85,98 @@ export interface VoiceRecorderHandle {
   cancel: () => void;
 }
 
+const CANDIDATE_AUDIO_MIME_TYPES = [
+  'audio/webm;codecs=opus',
+  'audio/webm',
+  'audio/mp4',
+] as const;
+
+function pickSupportedAudioMimeType(): string | undefined {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return undefined;
+  }
+  return CANDIDATE_AUDIO_MIME_TYPES.find((type) => {
+    try {
+      return MediaRecorder.isTypeSupported(type);
+    } catch {
+      return false;
+    }
+  });
+}
+
 export async function startVoiceRecording(): Promise<VoiceRecorderHandle> {
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
     throw new Error('Microphone recording is unavailable in this environment.');
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-    ? 'audio/webm;codecs=opus'
-    : 'audio/webm';
-  const recorder = new MediaRecorder(stream, { mimeType });
-  const chunks: BlobPart[] = [];
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('Voice recording is not supported in this browser.');
+  }
 
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    throw new Error(
+      err instanceof Error
+        ? `Microphone access denied or unavailable: ${err.message}`
+        : 'Microphone access denied or unavailable.',
+    );
+  }
+
+  const stopTracks = () => stream.getTracks().forEach((t) => t.stop());
+  const selectedMimeType = pickSupportedAudioMimeType();
+
+  let recorder: MediaRecorder;
+  try {
+    recorder = selectedMimeType
+      ? new MediaRecorder(stream, { mimeType: selectedMimeType })
+      : new MediaRecorder(stream);
+  } catch (err) {
+    stopTracks();
+    throw new Error(
+      err instanceof Error
+        ? `Could not initialize voice recorder: ${err.message}`
+        : 'Could not initialize voice recorder.',
+    );
+  }
+
+  const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
     if (ev.data.size > 0) chunks.push(ev.data);
   };
-  recorder.start();
 
-  const stopTracks = () => stream.getTracks().forEach((t) => t.stop());
+  try {
+    recorder.start();
+  } catch (err) {
+    stopTracks();
+    throw new Error(
+      err instanceof Error
+        ? `Failed to start voice recording: ${err.message}`
+        : 'Failed to start voice recording.',
+    );
+  }
 
   return {
     stop: () =>
       new Promise((resolve, reject) => {
+        if (recorder.state === 'inactive') {
+          stopTracks();
+          reject(new Error('Voice recorder is not active.'));
+          return;
+        }
         recorder.onstop = async () => {
           stopTracks();
           try {
+            const mimeType = recorder.mimeType || selectedMimeType || 'audio/webm';
             const blob = new Blob(chunks, { type: mimeType });
+            if (blob.size === 0) {
+              reject(new Error('No audio was captured. Please try again.'));
+              return;
+            }
             const dataUrl = await readFileAsDataUrl(blob);
             resolve(dataUrl);
           } catch (err) {
-            reject(err);
+            reject(err instanceof Error ? err : new Error('Failed to process voice note.'));
           }
         };
         recorder.onerror = () => {

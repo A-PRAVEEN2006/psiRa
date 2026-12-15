@@ -1,103 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#0D1117">
+    android:background="#0B1120">
 
     <!-- Header toolbar -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="#161B22"
-        android:paddingHorizontal="16dp">
+        android:layout_height="60dp"
+        android:background="#111827"
+        android:paddingHorizontal="18dp">
 
         <TextView
             android:id="@+id/tvCity"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
-            android:text="💱  Exchange Rates"
-            android:textColor="#E6EDF3"
-            android:textSize="18sp"
+            android:text="Exchange Rates"
+            android:textColor="#F8FAFC"
+            android:textSize="19sp"
             android:textStyle="bold"
             android:fontFamily="sans-serif-medium" />
 
         <ImageView
             android:id="@+id/ivWeatherRefresh"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:padding="4dp"
-            android:src="@drawable/ic_cloak_weather"
-            android:tint="#58A6FF" />
+            android:background="@drawable/bg_cloak_card_dark"
+            android:padding="8dp"
+            android:src="@drawable/ic_cloak_vec_refresh"
+            app:tint="#38BDF8"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Refresh exchange rates" />
 
     </RelativeLayout>
 
-    <!-- Base currency pill -->
+    <!-- Base currency card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_margin="16dp"
         android:orientation="vertical"
         android:gravity="center"
-        android:paddingTop="24dp"
-        android:paddingBottom="16dp"
-        android:background="#161B22"
-        android:layout_marginTop="1dp">
+        android:paddingVertical="24dp"
+        android:background="@drawable/bg_cloak_card_dark">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="BASE CURRENCY"
-            android:textColor="#8B949E"
+            android:textColor="#94A3B8"
             android:textSize="11sp"
-            android:letterSpacing="0.1" />
+            android:textStyle="bold"
+            android:letterSpacing="0.12" />
 
         <TextView
             android:id="@+id/tvTemp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="1 USD"
-            android:textColor="#58A6FF"
+            android:textColor="#38BDF8"
             android:textSize="40sp"
             android:textStyle="bold"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="6dp" />
 
     </LinearLayout>
-
-    <!-- Divider -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#21262D"
-        android:layout_marginTop="8dp" />
 
     <!-- Rates card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:layout_marginHorizontal="16dp"
+        android:background="@drawable/bg_cloak_card_dark"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="18dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="LIVE RATES"
-            android:textColor="#8B949E"
+            android:text="LIVE MARKET RATES"
+            android:textColor="#94A3B8"
             android:textSize="11sp"
+            android:textStyle="bold"
             android:letterSpacing="0.1"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="14dp" />
 
         <TextView
             android:id="@+id/tvCurrencyDesc"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Tap ↻ to load rates"
-            android:textColor="#C9D1D9"
+            android:text="Tap refresh to load rates"
+            android:textColor="#E2E8F0"
             android:textSize="17sp"
-            android:lineSpacingExtra="12dp"
+            android:lineSpacingExtra="14dp"
             android:fontFamily="monospace" />
 
     </LinearLayout>
@@ -106,10 +107,10 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Data via open.er-api.com • Tap ↻ to refresh"
-        android:textColor="#484F58"
+        android:text="Data via open.er-api.com • Tap refresh to update"
+        android:textColor="#64748B"
         android:textSize="11sp"
         android:gravity="center"
-        android:padding="12dp" />
+        android:padding="14dp" />
 
 </LinearLayout>

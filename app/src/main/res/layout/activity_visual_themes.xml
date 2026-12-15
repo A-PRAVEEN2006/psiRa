@@ -26,7 +26,7 @@
                 android:layout_height="40dp"
                 android:layout_centerVertical="true"
                 android:background="@drawable/bg_circle_dark"
-                android:src="@android:drawable/ic_menu_revert"
+                android:src="@drawable/ic_vec_back"
                 app:tint="#FFFFFF"
                 android:contentDescription="Back" />
 
@@ -60,7 +60,7 @@
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:background="@drawable/bg_circle_dark"
-                android:src="@android:drawable/ic_menu_manage"
+                android:src="@drawable/ic_vec_settings"
                 app:tint="#FFFFFF"
                 android:contentDescription="Settings" />
         </RelativeLayout>

@@ -153,9 +153,19 @@ export async function initializeKeys(uid?: string): Promise<string> {
   const existingPub = await idbGet(OWN_PUBLIC_KEY_ID);
 
   let pubB64 = existingPub;
-  if (existingPriv && existingPub) {
+  if (existingPriv) {
     try {
       await importPrivateKeyPkcs8(existingPriv);
+      if (!pubB64) {
+        const targetUid = uid ?? auth.currentUser?.uid;
+        if (targetUid) {
+          const remotePub = await fetchContactPublicKey(targetUid);
+          if (remotePub) {
+            await idbSet(OWN_PUBLIC_KEY_ID, remotePub);
+            pubB64 = remotePub;
+          }
+        }
+      }
     } catch {
       pubB64 = null;
     }
@@ -335,18 +345,60 @@ export async function importKeysWithPassphrase(
 
 // ── QR Key-Transfer Listener (/qr_pairing/$sessionId) ────────────────────────
 
+export async function importEncryptedPrivateKeyFromPairing(
+  webEphPrivateKey: CryptoKey,
+  androidEphPubB64: string,
+  encryptedKeyB64: string,
+  uid?: string,
+): Promise<void> {
+  const { aesKey } = await computeSharedAesKey(webEphPrivateKey, androidEphPubB64);
+  const privPkcs8B64 = await decryptWithKey(encryptedKeyB64, aesKey);
+  await importPrivateKeyPkcs8(privPkcs8B64);
+  await idbSet(OWN_PRIVATE_KEY_ID, privPkcs8B64);
+  if (uid) {
+    const remotePub = await fetchContactPublicKey(uid).catch(() => null);
+    if (remotePub) {
+      await idbSet(OWN_PUBLIC_KEY_ID, remotePub);
+    }
+  }
+  sharedKeyCache.clear();
+}
+
 export function listenForQrPairing(
   sessionId: string,
   onImported: (payload: QrPairingPayload) => void,
   onError?: (err: Error) => void,
+  webEphPrivateKey?: CryptoKey,
 ): () => void {
   const pairingRef = ref(db, `qr_pairing/${sessionId}`);
   const unsubscribe = onValue(
     pairingRef,
     async (snap) => {
-      const val = snap.val() as QrPairingPayload | null;
-      if (!val || !val.publicKeyB64) return;
+      const val = snap.val() as (Partial<QrPairingPayload> & {
+        ephPubKey?: string;
+        encryptedKey?: string;
+        uid?: string;
+      }) | null;
+      if (!val) return;
       try {
+        if (val.ephPubKey && val.encryptedKey && webEphPrivateKey) {
+          await importEncryptedPrivateKeyFromPairing(
+            webEphPrivateKey,
+            val.ephPubKey,
+            val.encryptedKey,
+            val.uid,
+          );
+          await remove(pairingRef).catch(() => undefined);
+          onImported({
+            sessionId,
+            publicKeyB64: val.ephPubKey,
+            privateKeyEncrypted: val.encryptedKey,
+            createdAt: val.createdAt ?? Date.now(),
+          });
+          return;
+        }
+
+        if (!val.publicKeyB64) return;
         await importPublicKeySpki(val.publicKeyB64);
         if (val.privateKeyEncrypted) {
           await importPrivateKeyPkcs8(val.privateKeyEncrypted);
@@ -355,7 +407,7 @@ export function listenForQrPairing(
         await idbSet(OWN_PUBLIC_KEY_ID, val.publicKeyB64);
         sharedKeyCache.clear();
         await remove(pairingRef).catch(() => undefined);
-        onImported(val);
+        onImported(val as QrPairingPayload);
       } catch (err) {
         onError?.(err instanceof Error ? err : new Error(String(err)));
       }

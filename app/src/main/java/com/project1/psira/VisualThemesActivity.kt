@@ -71,6 +71,26 @@ class VisualThemesActivity : BaseActivity() {
         initViews()
         setupListeners()
         refreshUI()
+        handleInitialTab()
+    }
+
+    private fun handleInitialTab() {
+        val initialTab = intent.getStringExtra("INITIAL_TAB")?.uppercase() ?: return
+        if (initialTab == "THEMES") {
+            highlightTab(tabColors)
+            nestedScrollView.post {
+                findViewById<View>(R.id.headerAccentPalette)?.let { header ->
+                    nestedScrollView.smoothScrollTo(0, header.top)
+                    header.isFocusableInTouchMode = true
+                    header.requestFocus()
+                }
+            }
+        } else if (initialTab == "STYLES") {
+            highlightTab(tabThemes)
+            nestedScrollView.post {
+                nestedScrollView.smoothScrollTo(0, 0)
+            }
+        }
     }
 
     private fun loadPreferences() {

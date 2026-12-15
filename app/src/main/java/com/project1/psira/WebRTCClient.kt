@@ -16,7 +16,9 @@ class WebRTCClient(
     private val listener: WebRTCListener,
     private val isVideoCall: Boolean = false,
     private val localRenderer: SurfaceViewRenderer? = null,
-    private val remoteRenderer: SurfaceViewRenderer? = null
+    private val remoteRenderer: SurfaceViewRenderer? = null,
+    initialMuted: Boolean = false,
+    initialCameraOff: Boolean = false
 ) {
     interface WebRTCListener {
         fun onCallReady()
@@ -46,6 +48,8 @@ class WebRTCClient(
 
     private var isLocalDescriptionSet = false
     private var isRemoteDescriptionSet = false
+    private var currentMuted = initialMuted
+    private var currentCameraOff = initialCameraOff
     private val iceCandidateQueue = ArrayList<IceCandidate>()
     private val isClosed = java.util.concurrent.atomic.AtomicBoolean(false)
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -102,7 +106,7 @@ class WebRTCClient(
             .createAudioDeviceModule()
         audioDeviceModule = adm
 
-        adm.setMicrophoneMute(false)
+        adm.setMicrophoneMute(currentMuted)
         adm.setSpeakerMute(false)
 
         val builder = PeerConnectionFactory.builder()
@@ -246,7 +250,7 @@ class WebRTCClient(
             showToast("Camera capture error: ${e.message}")
         }
         localVideoTrack = peerConnectionFactory?.createVideoTrack("102", videoSource)
-        localVideoTrack?.setEnabled(true)
+        localVideoTrack?.setEnabled(!currentCameraOff)
         localRenderer?.let { localVideoTrack?.addSink(it) }
         peerConnection?.addTrack(localVideoTrack)
     }
@@ -254,6 +258,7 @@ class WebRTCClient(
     fun startCall() {
         audioSource = peerConnectionFactory?.createAudioSource(MediaConstraints())
         localAudioTrack = peerConnectionFactory?.createAudioTrack("101", audioSource)
+        localAudioTrack?.setEnabled(!currentMuted)
         peerConnection?.addTrack(localAudioTrack)
 
         if (isVideoCall) {
@@ -290,6 +295,7 @@ class WebRTCClient(
     fun acceptCall() {
         audioSource = peerConnectionFactory?.createAudioSource(MediaConstraints())
         localAudioTrack = peerConnectionFactory?.createAudioTrack("101", audioSource)
+        localAudioTrack?.setEnabled(!currentMuted)
         peerConnection?.addTrack(localAudioTrack)
 
         if (isVideoCall) {
@@ -408,10 +414,15 @@ class WebRTCClient(
     }
 
     fun toggleMute(isMuted: Boolean) {
+        currentMuted = isMuted
         localAudioTrack?.setEnabled(!isMuted)
+        try {
+            audioDeviceModule?.setMicrophoneMute(isMuted)
+        } catch (_: Exception) {}
     }
 
     fun toggleVideo(isCameraOff: Boolean) {
+        currentCameraOff = isCameraOff
         localVideoTrack?.setEnabled(!isCameraOff)
     }
 

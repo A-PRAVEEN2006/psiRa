@@ -19,7 +19,7 @@
             android:layout_width="match_parent"
             android:layout_height="140dp"
             android:scaleType="centerCrop"
-            android:src="@android:drawable/ic_menu_gallery" />
+            android:src="@drawable/ic_vec_gallery" />
 
         <!-- Video overlay -->
         <View

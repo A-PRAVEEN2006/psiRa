@@ -102,18 +102,24 @@ export function App() {
 
     const unsubContacts = subscribeDirectChatContacts(fbUser.uid, setContacts);
     const unsubGroups = subscribeUserGroups(fbUser.uid, setGroups);
-    const unsubCalls = listenForIncomingCalls(fbUser.uid, (signal) => {
-      setActiveCall((prev) =>
-        prev
-          ? prev
-          : {
-              direction: 'incoming',
-              callType: signal.callType,
-              targetUid: signal.callerUid,
-              targetName: signal.callerName ?? 'Unknown Agent',
-            },
-      );
-    });
+    const unsubCalls = listenForIncomingCalls(
+      fbUser.uid,
+      (signal) => {
+        setActiveCall((prev) =>
+          prev
+            ? prev
+            : {
+                direction: 'incoming',
+                callType: signal.callType,
+                targetUid: signal.callerUid,
+                targetName: signal.callerName ?? 'Unknown Agent',
+              },
+        );
+      },
+      () => {
+        setActiveCall((prev) => (prev?.direction === 'incoming' ? null : prev));
+      },
+    );
 
     return () => {
       cancelled = true;
@@ -215,6 +221,9 @@ export function App() {
             onChangeDisguiseMode={setDisguiseMode}
             onActivateDisguise={() => setDisguised(true)}
             onOpenQrSync={() => setShowQrSync(true)}
+            onCodenameUpdated={(name) =>
+              setProfile((prev) => (prev ? { ...prev, name } : prev))
+            }
           />
         </main>
       ) : (

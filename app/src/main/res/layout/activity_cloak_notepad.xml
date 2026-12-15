@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FAFAFA">
+    android:background="#F2F2F7">
 
     <!-- ── Top Bar ── -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="60dp"
         android:background="#FFFFFF"
         android:elevation="2dp"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="18dp">
 
         <TextView
             android:id="@+id/tvDiaryTitle"
@@ -20,31 +21,38 @@
             android:layout_centerVertical="true"
             android:text="Diary"
             android:textColor="#1C1C1E"
-            android:textSize="20sp"
+            android:textSize="22sp"
+            android:textStyle="bold"
             android:fontFamily="sans-serif-medium" />
 
         <ImageView
             android:id="@+id/btnNewEntry"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:src="@android:drawable/ic_input_add"
-            android:tint="#007AFF"
+            android:background="@drawable/bg_cloak_pill_light"
+            android:src="@drawable/ic_vec_add"
+            app:tint="#007AFF"
             android:contentDescription="New entry"
             android:clickable="true"
             android:focusable="true"
-            android:padding="4dp" />
+            android:padding="7dp" />
     </RelativeLayout>
 
     <!-- ── Search bar ── -->
     <EditText
         android:id="@+id/etSearch"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:layout_margin="12dp"
-        android:background="#EFEFEF"
-        android:hint="🔍  Search entries…"
+        android:layout_height="44dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_cloak_card_light"
+        android:drawableStart="@drawable/ic_vec_search"
+        android:drawableTint="#8E8E93"
+        android:drawablePadding="10dp"
+        android:hint="Search entries…"
         android:textSize="14sp"
         android:textColor="#1C1C1E"
         android:textColorHint="#8E8E93"
@@ -58,8 +66,9 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:divider="#F0F0F0"
-        android:dividerHeight="1dp" />
+        android:divider="#E5E5EA"
+        android:dividerHeight="1dp"
+        android:paddingHorizontal="8dp" />
 
     <!-- ── Empty state ── -->
     <LinearLayout
@@ -71,26 +80,28 @@
         android:gravity="center"
         android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="📔"
-            android:textSize="48sp" />
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:src="@drawable/ic_cloak_vec_diary"
+            app:tint="#AEAEB2"
+            android:contentDescription="No entries" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="No entries yet"
-            android:textSize="16sp"
-            android:textColor="#8E8E93"
-            android:layout_marginTop="8dp" />
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:textColor="#636366"
+            android:layout_marginTop="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Tap + to write your first entry"
             android:textSize="13sp"
-            android:textColor="#C7C7CC"
+            android:textColor="#8E8E93"
             android:layout_marginTop="4dp" />
     </LinearLayout>
 

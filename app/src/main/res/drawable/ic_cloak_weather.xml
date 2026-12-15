@@ -1,10 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24"
-    >
-  <path
-      android:fillColor="#757575"
-      android:pathData="M6.7,14.8c-1.1,-1 -1.7,-2.4 -1.7,-3.8c0,-3 2.5,-5.5 5.5,-5.5c2.6,0 4.8,1.8 5.4,4.2c0.3,-0.1 0.6,-0.2 1,-0.2c2,0 3.6,1.6 3.6,3.6s-1.6,3.6 -3.6,3.6H7.1C5.7,16.7 4.5,15.6 4,14.3C4.8,14.1 5.6,14.3 6.3,14.7L6.7,14.8zM10,2h4V1h-4V2zM3,11H2V7h1V11zM22,11h-1V7h1V11zM11,22v-1h4v1H11z"/>
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- Squircle background (Currency / Exchange utility) -->
+    <path
+        android:fillColor="#0D1117"
+        android:pathData="M14,4 L34,4 C39.5,4 44,8.5 44,14 L44,34 C44,39.5 39.5,44 34,44 L14,44 C8.5,44 4,39.5 4,34 L4,14 C4,8.5 8.5,4 14,4 Z" />
+
+    <!-- Outer exchange ring -->
+    <path
+        android:fillColor="#161B22"
+        android:strokeColor="#10B981"
+        android:strokeWidth="2"
+        android:pathData="M24,10 A14,14 0 1,1 23.99,10 Z" />
+
+    <!-- Stylized currency bar / $ emblem -->
+    <path
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24,14.5 L24,33.5 M28.5,19 C28.5,17.3 26.5,16.5 24,16.5 C21.2,16.5 19.5,17.7 19.5,19.5 C19.5,21.5 21.5,22.5 24,23.2 C26.5,23.9 28.5,24.9 28.5,27 C28.5,29 26.5,30.5 24,30.5 C21.2,30.5 19.5,29.3 19.5,27.5" />
+
 </vector>

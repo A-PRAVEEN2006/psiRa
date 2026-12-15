@@ -1,5 +1,6 @@
 import {
   get,
+  onDisconnect,
   onValue,
   push,
   ref,
@@ -14,6 +15,42 @@ import type { Group, Message, MessageType, PresenceState } from '../types/models
 import { searchAgentById } from './authService';
 
 const BURN_PURGE_DELAY_MS = 10_000;
+
+export interface DecryptedMessage extends Message {
+  decryptionFailed?: boolean;
+}
+
+function looksLikeCiphertext(value: string): boolean {
+  const trimmed = value.trim();
+  return (
+    trimmed.length >= 40 &&
+    trimmed.length % 4 === 0 &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(trimmed)
+  );
+}
+
+async function decryptPayloadSafely(
+  rawContent: string | null | undefined,
+  type: string,
+  decryptFn: (cipher: string) => Promise<string>,
+): Promise<{ content: string; decryptionFailed: boolean }> {
+  if (!rawContent) {
+    return { content: '', decryptionFailed: false };
+  }
+  try {
+    const decrypted = await decryptFn(rawContent);
+    const isMedia = type === 'image' || type === 'voice' || type === 'doc' || type === 'steg';
+    if (isMedia && !decrypted.startsWith('data:')) {
+      return { content: '', decryptionFailed: true };
+    }
+    if (!isMedia && decrypted === rawContent && looksLikeCiphertext(rawContent)) {
+      return { content: '', decryptionFailed: true };
+    }
+    return { content: decrypted, decryptionFailed: false };
+  } catch {
+    return { content: '', decryptionFailed: true };
+  }
+}
 
 export interface SendMessageOptions {
   type?: MessageType;
@@ -31,13 +68,25 @@ export function getDirectChannelId(uidA: string, uidB: string): string {
 export function subscribeDirectMessages(
   myUid: string,
   targetUid: string,
-  myDisplayName: string,
-  onMessages: (messages: Message[]) => void,
+  myDisplayName: string | (() => string),
+  onMessages: (messages: DecryptedMessage[]) => void,
 ): () => void {
   const channelId = getDirectChannelId(myUid, targetUid);
   const messagesRef = ref(db, `direct_messages/${channelId}`);
+  let generation = 0;
+  const burnTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  return onValue(messagesRef, async (snap) => {
+  const scheduleBurnPurge = (key: string, delayMs: number) => {
+    if (burnTimers.has(key)) return;
+    const timer = setTimeout(() => {
+      burnTimers.delete(key);
+      remove(ref(db, `direct_messages/${channelId}/${key}`)).catch(() => undefined);
+    }, Math.max(0, delayMs));
+    burnTimers.set(key, timer);
+  };
+
+  const unsubscribe = onValue(messagesRef, async (snap) => {
+    const currentGen = ++generation;
     const rawItems: { key: string; raw: Partial<Message> }[] = [];
     snap.forEach((child) => {
       if (child.key) {
@@ -46,42 +95,69 @@ export function subscribeDirectMessages(
     });
 
     const now = Date.now();
-    const resolved: Message[] = [];
+    const resolved: DecryptedMessage[] = [];
+    const currentDisplayName =
+      typeof myDisplayName === 'function' ? myDisplayName() : myDisplayName;
 
     for (const { key, raw } of rawItems) {
       const ts = raw.timestamp && raw.timestamp > 0 ? raw.timestamp : now;
       const status = raw.status ?? 'sent';
       const isBurnable = Boolean(raw.isBurnable);
 
-      if (raw.sender && raw.sender !== myDisplayName && status !== 'read') {
+      const shouldMarkRead = Boolean(
+        raw.sender && raw.sender !== currentDisplayName && status !== 'read',
+      );
+      if (shouldMarkRead) {
         set(ref(db, `direct_messages/${channelId}/${key}/status`), 'read').catch(() => undefined);
+        if (isBurnable) {
+          scheduleBurnPurge(key, BURN_PURGE_DELAY_MS);
+        }
+      } else if (isBurnable && status === 'read') {
+        if (!burnTimers.has(key)) {
+          if (now - ts > BURN_PURGE_DELAY_MS) {
+            remove(ref(db, `direct_messages/${channelId}/${key}`)).catch(() => undefined);
+            continue;
+          }
+          scheduleBurnPurge(key, BURN_PURGE_DELAY_MS - (now - ts));
+        }
       }
 
-      if (isBurnable && status === 'read' && now - ts > BURN_PURGE_DELAY_MS) {
-        remove(ref(db, `direct_messages/${channelId}/${key}`)).catch(() => undefined);
-        continue;
-      }
+      const msgType = raw.type ?? 'text';
+      const { content, decryptionFailed } = await decryptPayloadSafely(
+        raw.content,
+        msgType,
+        (cipher) => decryptFromContact(targetUid, cipher),
+      );
 
-      const decrypted = raw.content
-        ? await decryptFromContact(targetUid, raw.content)
-        : '';
+      if (currentGen !== generation) return;
 
       resolved.push({
         id: key,
         sender: raw.sender ?? null,
-        content: decrypted,
+        content,
         isBurnable,
-        type: raw.type ?? 'text',
+        type: msgType,
         timestamp: ts,
-        status,
+        status: shouldMarkRead ? 'read' : status,
         replyToId: raw.replyToId ?? null,
         replyToSender: raw.replyToSender ?? null,
         replyToText: raw.replyToText ?? null,
+        decryptionFailed,
       });
     }
 
+    if (currentGen !== generation) return;
     onMessages(resolved);
   });
+
+  return () => {
+    generation++;
+    for (const timer of burnTimers.values()) {
+      clearTimeout(timer);
+    }
+    burnTimers.clear();
+    unsubscribe();
+  };
 }
 
 export async function sendDirectMessage(
@@ -123,10 +199,13 @@ export async function burnMessage(channelPath: string, messageId: string): Promi
 
 export function subscribeGroupMessages(
   channelPath: string,
-  onMessages: (messages: Message[]) => void,
+  onMessages: (messages: DecryptedMessage[]) => void,
 ): () => void {
   const messagesRef = ref(db, channelPath);
-  return onValue(messagesRef, async (snap) => {
+  let generation = 0;
+
+  const unsubscribe = onValue(messagesRef, async (snap) => {
+    const currentGen = ++generation;
     const rawItems: { key: string; raw: Partial<Message> }[] = [];
     snap.forEach((child) => {
       if (child.key) {
@@ -134,26 +213,38 @@ export function subscribeGroupMessages(
       }
     });
 
-    const resolved: Message[] = await Promise.all(
+    const resolved: DecryptedMessage[] = await Promise.all(
       rawItems.map(async ({ key, raw }) => {
-        const decrypted = raw.content ? await decryptGroupMessage(raw.content) : '';
+        const msgType = raw.type ?? 'text';
+        const { content, decryptionFailed } = await decryptPayloadSafely(
+          raw.content,
+          msgType,
+          decryptGroupMessage,
+        );
         return {
           id: key,
           sender: raw.sender ?? null,
-          content: decrypted,
+          content,
           isBurnable: Boolean(raw.isBurnable),
-          type: raw.type ?? 'text',
+          type: msgType,
           timestamp: raw.timestamp && raw.timestamp > 0 ? raw.timestamp : Date.now(),
           status: raw.status ?? 'sent',
           replyToId: raw.replyToId ?? null,
           replyToSender: raw.replyToSender ?? null,
           replyToText: raw.replyToText ?? null,
+          decryptionFailed,
         };
       }),
     );
 
+    if (currentGen !== generation) return;
     onMessages(resolved);
   });
+
+  return () => {
+    generation++;
+    unsubscribe();
+  };
 }
 
 export async function sendGroupMessage(
@@ -237,18 +328,36 @@ export async function createGroup(uid: string, name: string): Promise<Group> {
 
 export async function addMemberByAgentId(group: Group, agentId: string): Promise<void> {
   if (!group.id) throw new Error('Group ID is required');
+  const trimmedId = agentId.trim();
+  if (!trimmedId) throw new Error('Agent ID is required');
   if (group.memberCount >= 50) {
     throw new Error('Group is full (50/50)');
   }
-  const user = await searchAgentById(agentId);
+  const user = await searchAgentById(trimmedId);
   if (!user?.uid) {
-    throw new Error(`No agent found with ID #${agentId}`);
+    throw new Error(`No agent found with ID #${trimmedId}`);
+  }
+  const membershipSnap = await get(ref(db, `user_groups/${user.uid}/${group.id}`));
+  if (membershipSnap.exists() && membershipSnap.val() === true) {
+    throw new Error(`Agent #${trimmedId} is already a member of this group.`);
   }
   await set(ref(db, `user_groups/${user.uid}/${group.id}`), true);
   await set(ref(db, `groups/${group.id}/memberCount`), group.memberCount + 1);
 }
 
 export async function destroyGroup(groupId: string, myUid: string): Promise<void> {
+  if (!groupId || !myUid) {
+    throw new Error('Group ID and user ID are required.');
+  }
+  const groupSnap = await get(ref(db, `groups/${groupId}`));
+  if (groupSnap.exists()) {
+    const groupData = groupSnap.val() as Partial<Group>;
+    const isCreator = groupData.createdBy === myUid;
+    const isAdmin = Boolean(groupData.adminUids?.[myUid]);
+    if (!isCreator && !isAdmin) {
+      throw new Error('Only the group creator or an admin can destroy this group.');
+    }
+  }
   await remove(ref(db, `user_groups/${myUid}/${groupId}`));
   await remove(ref(db, `groups/${groupId}`));
   await remove(ref(db, `group_${groupId}`));
@@ -275,4 +384,14 @@ export async function setPresence(
   typing = false,
 ): Promise<void> {
   await set(ref(db, `presence/${channelId}/${myUid}`), { online, typing });
+}
+
+export async function registerPresenceOnDisconnect(
+  channelId: string,
+  myUid: string,
+): Promise<void> {
+  await onDisconnect(ref(db, `presence/${channelId}/${myUid}`)).set({
+    online: false,
+    typing: false,
+  });
 }
