@@ -7,8 +7,9 @@ import java.security.MessageDigest
  * identity keys (ECDH P-256 + ML-KEM-768) between two peers.
  *
  * Wire specification (shared with psiRa Web):
- * - Sort parties lexicographically by UID (uidA <= uidB -> A first, else B first).
- * - H0 = SHA-256("psiRa-safety-v1" || firstEcPub || firstPqcPub || secondEcPub || secondPqcPub)
+ * - Build bundleA = ecPubA || (pqcPubA ?: empty), bundleB = ecPubB || (pqcPubB ?: empty).
+ * - Sort bundleA and bundleB lexicographically by unsigned bytes (minBundle <= maxBundle).
+ * - H0 = SHA-256("psiRa-safety-v1" || minBundle || maxBundle)
  * - H1 = SHA-256(H0)
  * - Take 12 unsigned 32-bit big-endian integers from (H0 || H1)[0..47], each mod 100000, zero-padded to 5 digits.
  */
@@ -23,7 +24,7 @@ object SafetyNumberHelper {
         pqcPubB: ByteArray?
     ): String {
         val h0 = MessageDigest.getInstance("SHA-256").apply {
-            updateOrdered(uidA, ecPubA, pqcPubA, uidB, ecPubB, pqcPubB)
+            updateOrdered(ecPubA, pqcPubA, ecPubB, pqcPubB)
         }.digest()
         val h1 = MessageDigest.getInstance("SHA-256").digest(h0)
         val combined = ByteArray(64)
@@ -52,29 +53,34 @@ object SafetyNumberHelper {
         pqcPubB: ByteArray?
     ): String {
         val digest = MessageDigest.getInstance("SHA-256").apply {
-            updateOrdered(uidA, ecPubA, pqcPubA, uidB, ecPubB, pqcPubB)
+            updateOrdered(ecPubA, pqcPubA, ecPubB, pqcPubB)
         }.digest()
         return digest.joinToString("") { "%02X".format(it) }
     }
 
+    private fun compareUnsignedBytes(a: ByteArray, b: ByteArray): Int {
+        val minLen = minOf(a.size, b.size)
+        for (i in 0 until minLen) {
+            val diff = (a[i].toInt() and 0xFF) - (b[i].toInt() and 0xFF)
+            if (diff != 0) return diff
+        }
+        return a.size - b.size
+    }
+
     private fun MessageDigest.updateOrdered(
-        uidA: String,
         ecPubA: ByteArray,
         pqcPubA: ByteArray?,
-        uidB: String,
         ecPubB: ByteArray,
         pqcPubB: ByteArray?
     ) {
-        val aFirst = uidA <= uidB
-        val firstEc = if (aFirst) ecPubA else ecPubB
-        val firstPqc = if (aFirst) pqcPubA else pqcPubB
-        val secondEc = if (aFirst) ecPubB else ecPubA
-        val secondPqc = if (aFirst) pqcPubB else pqcPubA
+        val bundleA = if (pqcPubA != null) ecPubA + pqcPubA else ecPubA
+        val bundleB = if (pqcPubB != null) ecPubB + pqcPubB else ecPubB
+        val aFirst = compareUnsignedBytes(bundleA, bundleB) <= 0
+        val first = if (aFirst) bundleA else bundleB
+        val second = if (aFirst) bundleB else bundleA
 
         update("psiRa-safety-v1".toByteArray(Charsets.UTF_8))
-        update(firstEc)
-        if (firstPqc != null) update(firstPqc)
-        update(secondEc)
-        if (secondPqc != null) update(secondPqc)
+        update(first)
+        update(second)
     }
 }

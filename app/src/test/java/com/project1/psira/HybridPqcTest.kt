@@ -131,8 +131,10 @@ class HybridPqcTest {
 
         val sn1 = SafetyNumberHelper.computeSafetyNumber("uid_alice", ecA, pqcA, "uid_bob", ecB, pqcB)
         val sn2 = SafetyNumberHelper.computeSafetyNumber("uid_bob", ecB, pqcB, "uid_alice", ecA, pqcA)
+        val sn3Order = SafetyNumberHelper.computeSafetyNumber("uid_zzz", ecA, pqcA, "uid_aaa", ecB, pqcB)
 
         assertEquals(sn1, sn2)
+        assertEquals(sn1, sn3Order)
         val parts = sn1.split(" ")
         assertEquals(12, parts.size)
         assertTrue(parts.all { it.length == 5 && it.all(Char::isDigit) })
