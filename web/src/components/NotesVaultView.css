@@ -1,0 +1,713 @@
+.zolio-vault {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 1240px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.zolio-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.zolio-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.zolio-title-row h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.zolio-encryption-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.zolio-subtitle {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.zolio-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: #071310;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.12s ease;
+  white-space: nowrap;
+}
+
+.zolio-new-btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+/* ── Search & Filters ────────────────────────────────────────────────────── */
+
+.zolio-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.zolio-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.zolio-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.zolio-search-input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 34px 9px 36px;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.zolio-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.zolio-search-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-panel);
+}
+
+.zolio-search-clear {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zolio-search-clear:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.zolio-filters-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.zolio-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.zolio-filter-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.zolio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zolio-pill:hover {
+  color: var(--text-primary);
+  border-color: rgba(134, 150, 160, 0.35);
+  background: var(--bg-hover);
+}
+
+.zolio-pill.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.zolio-theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.zolio-swatch-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.zolio-swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.zolio-swatch-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-sidebar), 0 0 0 4px var(--accent);
+}
+
+.zolio-swatch-btn[data-swatch='cream'] {
+  background: #fbf7ee;
+}
+.zolio-swatch-btn[data-swatch='night'] {
+  background: #171c23;
+}
+.zolio-swatch-btn[data-swatch='sage'] {
+  background: #e5efe3;
+}
+.zolio-swatch-btn[data-swatch='rose'] {
+  background: #f9e8e9;
+}
+.zolio-swatch-btn[data-swatch='sky'] {
+  background: #e6f0fa;
+}
+.zolio-swatch-btn[data-swatch='lavender'] {
+  background: #efe8fa;
+}
+
+/* ── Paper Themes, Textures & Fonts ──────────────────────────────────────── */
+
+.zolio-paper {
+  --paper-bg: #fbf7ee;
+  --paper-ink: #2a2620;
+  --paper-muted: #6f675b;
+  --paper-border: #e4dcc8;
+  --paper-line: rgba(120, 105, 80, 0.13);
+  --paper-toolbar-bg: rgba(235, 227, 208, 0.55);
+  --paper-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  background-color: var(--paper-bg);
+  color: var(--paper-ink);
+  border: 1px solid var(--paper-border);
+  font-family: var(--paper-font);
+}
+
+.zolio-paper[data-theme='cream'] {
+  --paper-bg: #fbf7ee;
+  --paper-ink: #2a2620;
+  --paper-muted: #70685b;
+  --paper-border: #e5dcc8;
+  --paper-line: rgba(120, 105, 80, 0.13);
+  --paper-toolbar-bg: rgba(232, 223, 203, 0.55);
+}
+
+.zolio-paper[data-theme='night'] {
+  --paper-bg: #171c23;
+  --paper-ink: #e7ecf2;
+  --paper-muted: #8f9cad;
+  --paper-border: #2c3644;
+  --paper-line: rgba(165, 185, 215, 0.11);
+  --paper-toolbar-bg: rgba(29, 36, 46, 0.85);
+}
+
+.zolio-paper[data-theme='sage'] {
+  --paper-bg: #edf3ec;
+  --paper-ink: #223024;
+  --paper-muted: #586c5b;
+  --paper-border: #ccdcca;
+  --paper-line: rgba(58, 98, 66, 0.13);
+  --paper-toolbar-bg: rgba(212, 226, 210, 0.55);
+}
+
+.zolio-paper[data-theme='rose'] {
+  --paper-bg: #faf0f1;
+  --paper-ink: #382224;
+  --paper-muted: #7a585c;
+  --paper-border: #ead0d2;
+  --paper-line: rgba(140, 70, 75, 0.13);
+  --paper-toolbar-bg: rgba(236, 213, 216, 0.55);
+}
+
+.zolio-paper[data-theme='sky'] {
+  --paper-bg: #eef4fa;
+  --paper-ink: #1e2b38;
+  --paper-muted: #546a80;
+  --paper-border: #ccdceb;
+  --paper-line: rgba(55, 100, 145, 0.13);
+  --paper-toolbar-bg: rgba(210, 226, 242, 0.55);
+}
+
+.zolio-paper[data-theme='lavender'] {
+  --paper-bg: #f3effa;
+  --paper-ink: #2b2338;
+  --paper-muted: #695c7f;
+  --paper-border: #dbd1ec;
+  --paper-line: rgba(100, 75, 145, 0.13);
+  --paper-toolbar-bg: rgba(224, 215, 240, 0.55);
+}
+
+.zolio-paper[data-font='sans'] {
+  --paper-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.zolio-paper[data-font='serif'] {
+  --paper-font: 'Georgia', 'Cambria', 'Times New Roman', Times, serif;
+}
+
+.zolio-paper[data-font='mono'] {
+  --paper-font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, monospace;
+}
+
+.zolio-paper[data-font='handwritten'] {
+  --paper-font: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+}
+
+.zolio-paper-surface[data-paper='blank'] {
+  background-image: none;
+}
+
+.zolio-paper-surface[data-paper='lined'] {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    var(--paper-line) 27px,
+    var(--paper-line) 28px
+  );
+  background-position: 0 8px;
+}
+
+.zolio-paper-surface[data-paper='dotted'] {
+  background-image: radial-gradient(circle, var(--paper-line) 1.3px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+
+.zolio-paper-surface[data-paper='grid'] {
+  background-image:
+    linear-gradient(to right, var(--paper-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--paper-line) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* ── Masonry / Grid Sections ─────────────────────────────────────────────── */
+
+.zolio-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.zolio-section-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.zolio-masonry {
+  columns: 3 265px;
+  column-gap: 16px;
+}
+
+.zolio-note-card {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.zolio-note-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+
+.zolio-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zolio-card-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--paper-ink);
+  word-break: break-word;
+}
+
+.zolio-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.zolio-card-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--paper-muted);
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.zolio-card-icon-btn:hover {
+  background: rgba(128, 128, 128, 0.16);
+  color: var(--paper-ink);
+}
+
+.zolio-card-icon-btn.pinned {
+  color: var(--accent);
+}
+
+.zolio-card-icon-btn.hover-only {
+  opacity: 0;
+}
+
+.zolio-note-card:hover .zolio-card-icon-btn.hover-only,
+.zolio-note-card:focus-within .zolio-card-icon-btn.hover-only {
+  opacity: 1;
+}
+
+.zolio-card-icon-btn.danger:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.zolio-card-body {
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--paper-ink);
+  opacity: 0.88;
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 9;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zolio-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--paper-line);
+  font-size: 11px;
+  color: var(--paper-muted);
+}
+
+.zolio-card-meta-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: capitalize;
+}
+
+/* ── Empty State ─────────────────────────────────────────────────────────── */
+
+.zolio-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px 24px;
+  gap: 10px;
+  background: var(--bg-sidebar);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  color: var(--text-secondary);
+}
+
+.zolio-empty h3 {
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.zolio-empty p {
+  font-size: 13px;
+  max-width: 360px;
+  color: var(--text-muted);
+}
+
+/* ── Distraction-Free Paper Editor Modal ─────────────────────────────────── */
+
+.zolio-editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(7, 11, 15, 0.74);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.zolio-editor-sheet {
+  width: min(740px, 100%);
+  max-height: calc(100vh - 40px);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.zolio-editor-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--paper-toolbar-bg);
+  border-bottom: 1px solid var(--paper-border);
+  flex-wrap: wrap;
+}
+
+.zolio-editor-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.zolio-segmented {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.zolio-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--paper-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.13s ease, color 0.13s ease;
+  font-family: inherit;
+}
+
+.zolio-seg-btn:hover {
+  color: var(--paper-ink);
+}
+
+.zolio-seg-btn.active {
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.zolio-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zolio-editor-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zolio-editor-title {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--paper-ink);
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  outline: none;
+}
+
+.zolio-editor-title::placeholder {
+  color: var(--paper-muted);
+  opacity: 0.65;
+}
+
+.zolio-editor-content {
+  width: 100%;
+  flex: 1;
+  min-height: 290px;
+  border: none;
+  background: transparent;
+  color: var(--paper-ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 28px;
+  resize: none;
+  outline: none;
+}
+
+.zolio-editor-content::placeholder {
+  color: var(--paper-muted);
+  opacity: 0.65;
+}
+
+.zolio-editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--paper-toolbar-bg);
+  border-top: 1px solid var(--paper-border);
+  flex-wrap: wrap;
+}
+
+.zolio-editor-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--paper-muted);
+}
+
+.zolio-editor-footer-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zolio-btn-ghost {
+  border: 1px solid var(--paper-border);
+  background: transparent;
+  color: var(--paper-ink);
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.zolio-btn-ghost:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.zolio-btn-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: var(--accent);
+  color: #071310;
+  padding: 7px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zolio-btn-save:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.zolio-btn-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .zolio-masonry {
+    columns: 1;
+  }
+
+  .zolio-editor-backdrop {
+    padding: 10px;
+  }
+
+  .zolio-editor-body {
+    padding: 18px 18px;
+  }
+}

@@ -33,10 +33,18 @@ export interface Group {
   memberCount: number;
 }
 
+export type NotePaperStyle = 'blank' | 'lined' | 'dotted' | 'grid';
+export type NoteTheme = 'cream' | 'night' | 'sage' | 'rose' | 'sky' | 'lavender';
+export type NoteFont = 'sans' | 'serif' | 'mono' | 'handwritten';
+
 export interface Note {
   id?: string | null;
   title?: string | null;
   content?: string | null;
+  paperStyle?: NotePaperStyle;
+  theme?: NoteTheme;
+  font?: NoteFont;
+  pinned?: boolean;
   timestamp: number;
 }
 

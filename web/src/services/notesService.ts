@@ -5,7 +5,7 @@ import {
   encryptWithKey,
   importAesGcmKey,
 } from '../crypto/aesGcm';
-import type { Note } from '../types/models';
+import type { Note, NoteFont, NotePaperStyle, NoteTheme } from '../types/models';
 
 const NOTES_DB_NAME = 'psira-notes-db';
 const NOTES_DB_VERSION = 1;
@@ -13,11 +13,72 @@ const NOTES_STORE = 'notes';
 const META_STORE = 'meta';
 const LOCAL_KEY_ID = 'notes_aes_key_b64';
 
+const VALID_PAPER_STYLES: ReadonlySet<NotePaperStyle> = new Set([
+  'blank',
+  'lined',
+  'dotted',
+  'grid',
+]);
+const VALID_THEMES: ReadonlySet<NoteTheme> = new Set([
+  'cream',
+  'night',
+  'sage',
+  'rose',
+  'sky',
+  'lavender',
+]);
+const VALID_FONTS: ReadonlySet<NoteFont> = new Set([
+  'sans',
+  'serif',
+  'mono',
+  'handwritten',
+]);
+
+export const DEFAULT_NOTE_PAPER_STYLE: NotePaperStyle = 'blank';
+export const DEFAULT_NOTE_THEME: NoteTheme = 'cream';
+export const DEFAULT_NOTE_FONT: NoteFont = 'sans';
+export const DEFAULT_NOTE_PINNED = false;
+
+interface NoteMetadataPayload {
+  paperStyle: NotePaperStyle;
+  theme: NoteTheme;
+  font: NoteFont;
+  pinned: boolean;
+}
+
 interface StoredNoteRecord {
   id: string;
   titleEnc: string;
   contentEnc: string;
+  metaEnc?: string;
   timestamp: number;
+}
+
+function normalizeMetadata(input?: Partial<NoteMetadataPayload> | null): NoteMetadataPayload {
+  const paperStyle =
+    input?.paperStyle && VALID_PAPER_STYLES.has(input.paperStyle)
+      ? input.paperStyle
+      : DEFAULT_NOTE_PAPER_STYLE;
+  const theme =
+    input?.theme && VALID_THEMES.has(input.theme)
+      ? input.theme
+      : DEFAULT_NOTE_THEME;
+  const font =
+    input?.font && VALID_FONTS.has(input.font)
+      ? input.font
+      : DEFAULT_NOTE_FONT;
+  const pinned = typeof input?.pinned === 'boolean' ? input.pinned : DEFAULT_NOTE_PINNED;
+
+  return { paperStyle, theme, font, pinned };
+}
+
+function parseMetadataJson(raw: string): NoteMetadataPayload {
+  try {
+    const parsed = JSON.parse(raw) as Partial<NoteMetadataPayload>;
+    return normalizeMetadata(parsed);
+  } catch {
+    return normalizeMetadata();
+  }
 }
 
 const memoryNotes = new Map<string, StoredNoteRecord>();
@@ -94,15 +155,30 @@ export async function listNotes(): Promise<Note[]> {
   }
 
   const notes = await Promise.all(
-    records.map(async (rec) => ({
-      id: rec.id,
-      title: await decryptWithKey(rec.titleEnc, key).catch(() => ''),
-      content: await decryptWithKey(rec.contentEnc, key).catch(() => ''),
-      timestamp: rec.timestamp,
-    })),
+    records.map(async (rec) => {
+      const [title, content, metaRaw] = await Promise.all([
+        decryptWithKey(rec.titleEnc, key).catch(() => ''),
+        decryptWithKey(rec.contentEnc, key).catch(() => ''),
+        rec.metaEnc ? decryptWithKey(rec.metaEnc, key).catch(() => '') : Promise.resolve(''),
+      ]);
+      const meta = metaRaw ? parseMetadataJson(metaRaw) : normalizeMetadata();
+
+      return {
+        id: rec.id,
+        title,
+        content,
+        paperStyle: meta.paperStyle,
+        theme: meta.theme,
+        font: meta.font,
+        pinned: meta.pinned,
+        timestamp: rec.timestamp,
+      };
+    }),
   );
 
-  return notes.sort((a, b) => b.timestamp - a.timestamp);
+  return notes.sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.timestamp - a.timestamp,
+  );
 }
 
 export async function saveNote(note: Omit<Note, 'timestamp'> & { timestamp?: number }): Promise<Note> {
@@ -111,11 +187,24 @@ export async function saveNote(note: Omit<Note, 'timestamp'> & { timestamp?: num
   const timestamp = note.timestamp ?? Date.now();
   const title = note.title ?? '';
   const content = note.content ?? '';
+  const meta = normalizeMetadata({
+    paperStyle: note.paperStyle,
+    theme: note.theme,
+    font: note.font,
+    pinned: note.pinned,
+  });
+
+  const [titleEnc, contentEnc, metaEnc] = await Promise.all([
+    encryptWithKey(title, key),
+    encryptWithKey(content, key),
+    encryptWithKey(JSON.stringify(meta), key),
+  ]);
 
   const record: StoredNoteRecord = {
     id,
-    titleEnc: await encryptWithKey(title, key),
-    contentEnc: await encryptWithKey(content, key),
+    titleEnc,
+    contentEnc,
+    metaEnc,
     timestamp,
   };
 
@@ -131,7 +220,16 @@ export async function saveNote(note: Omit<Note, 'timestamp'> & { timestamp?: num
     });
   }
 
-  return { id, title, content, timestamp };
+  return {
+    id,
+    title,
+    content,
+    paperStyle: meta.paperStyle,
+    theme: meta.theme,
+    font: meta.font,
+    pinned: meta.pinned,
+    timestamp,
+  };
 }
 
 export async function deleteNote(id: string): Promise<void> {
