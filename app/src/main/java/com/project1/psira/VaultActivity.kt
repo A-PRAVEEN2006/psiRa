@@ -2,20 +2,13 @@ package com.project1.psira
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import android.view.View
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.*
 
 class VaultActivity : BaseActivity() {
 
-    private lateinit var noteList: ArrayList<Note>
-    private lateinit var noteAdapter: NoteAdapter
-    private lateinit var db: DatabaseReference
+    private lateinit var notesBrowserController: NotesBrowserController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,8 +16,8 @@ class VaultActivity : BaseActivity() {
         setContentView(R.layout.activity_vault)
 
         val bottomNav: BottomNavigationView = findViewById(R.id.bottomNavigationView)
-        bottomNav.selectedItemId = R.id.nav_death_note // Keep the existing ID for navigation mapping
-        
+        bottomNav.selectedItemId = R.id.nav_death_note
+
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> {
@@ -52,40 +45,21 @@ class VaultActivity : BaseActivity() {
             }
         }
 
-        findViewById<android.view.View>(R.id.btnOpenSteg).setOnClickListener {
+        findViewById<View>(R.id.btnOpenSteg).setOnClickListener {
             startActivity(Intent(this, StegActivity::class.java))
         }
 
-        val rvNotes: RecyclerView = findViewById(R.id.rvNotes)
-        rvNotes.layoutManager = LinearLayoutManager(this)
-        noteList = ArrayList()
-        noteAdapter = NoteAdapter(noteList)
-        rvNotes.adapter = noteAdapter
-
-        val currentUser = FirebaseAuth.getInstance().currentUser
-        if (currentUser != null) {
-            db = FirebaseDatabase.getInstance().getReference("user_vault").child(currentUser.uid).child("notes")
-            
-            db.addValueEventListener(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    noteList.clear()
-                    for (child in snapshot.children) {
-                        val note = child.getValue(Note::class.java)
-                        if (note != null) {
-                            note.id = child.key
-                            noteList.add(note)
-                        }
-                    }
-                    noteList.sortByDescending { it.timestamp }
-                    noteAdapter.notifyDataSetChanged()
-                }
-                override fun onCancelled(error: DatabaseError) {}
-            })
-        }
+        val browserRoot = findViewById<View>(R.id.includeNotesBrowser)
+        notesBrowserController = NotesBrowserController(this, browserRoot)
 
         val fabAddNote: FloatingActionButton = findViewById(R.id.fabAddNote)
         fabAddNote.setOnClickListener {
             startActivity(Intent(this, NoteEditorActivity::class.java))
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        notesBrowserController.reloadNotes()
     }
 }

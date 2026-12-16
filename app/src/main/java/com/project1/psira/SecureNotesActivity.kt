@@ -1,35 +1,36 @@
 package com.project1.psira
 
+import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import android.view.View
+import androidx.appcompat.widget.Toolbar
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class SecureNotesActivity : BaseActivity() {
 
+    private lateinit var notesBrowserController: NotesBrowserController
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ScreenSecurityHelper.apply(this)
         setContentView(R.layout.activity_secure_notes)
 
-        val rvNotes = findViewById<RecyclerView>(R.id.rvNotes)
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        toolbar.setNavigationOnClickListener { finish() }
+
+        val browserRoot = findViewById<View>(R.id.includeNotesBrowser)
+        notesBrowserController = NotesBrowserController(this, browserRoot)
+
         val fabAdd = findViewById<FloatingActionButton>(R.id.fabAddNote)
-
-        rvNotes.layoutManager = LinearLayoutManager(this)
-        
-        // Load notes from local vault
-        loadNotes()
-
         fabAdd.setOnClickListener {
-            createNewNote()
+            startActivity(Intent(this, NoteEditorActivity::class.java))
         }
     }
 
-    private fun loadNotes() {
-        // Placeholder for loading encrypted notes
-    }
-
-    private fun createNewNote() {
-        // Placeholder for creating a new encrypted note
+    override fun onResume() {
+        super.onResume()
+        notesBrowserController.reloadNotes()
     }
 }

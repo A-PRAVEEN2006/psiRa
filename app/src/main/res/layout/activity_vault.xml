@@ -3,47 +3,61 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#1A1A2E">
+    android:background="#12131A">
 
     <RelativeLayout
         android:id="@+id/layoutVaultHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
 
-        <TextView
-            android:id="@+id/tvVaultHeader"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Secure Vault"
-            android:textColor="#7B61FF"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.05"
             android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"/>
+            android:layout_centerVertical="true"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvVaultHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.02"
+                android:text="Paper Vault"
+                android:textColor="#F3EFE6"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="On-device encrypted · No cloud sync"
+                android:textColor="#7D7B8A"
+                android:textSize="11sp" />
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnOpenSteg"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Image Steganography"
             android:src="@drawable/ic_vec_gallery"
-            app:tint="#7B61FF"
-            android:contentDescription="Image Steganography" />
+            app:tint="#A594F9" />
     </RelativeLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvNotes"
+    <include
+        android:id="@+id/includeNotesBrowser"
+        layout="@layout/view_notes_browser"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/layoutVaultHeader"
         android:layout_above="@id/bottomNavigationView"
-        android:padding="8dp"
-        android:clipToPadding="false"/>
+        android:layout_below="@id/layoutVaultHeader" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddNote"
@@ -52,8 +66,9 @@
         android:layout_above="@id/bottomNavigationView"
         android:layout_alignParentEnd="true"
         android:layout_margin="16dp"
+        android:contentDescription="New Note"
+        app:backgroundTint="#7B61FF"
         app:srcCompat="@drawable/ic_vec_add"
-        android:backgroundTint="#7B61FF"
         app:tint="#FFFFFF" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
