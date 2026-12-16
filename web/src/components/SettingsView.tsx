@@ -13,7 +13,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { getOwnPublicKeyB64, wipeAllEcdhKeys } from '../crypto/ecdh';
+import { getOwnPqcPublicKeyB64, getOwnPublicKeyB64, wipeAllEcdhKeys } from '../crypto/ecdh';
 import { signOut, updateAgentCodename } from '../services/authService';
 import type { User } from '../types/models';
 import type { DisguiseMode } from './DisguiseOverlay';
@@ -63,6 +63,7 @@ export function SettingsView({
   onCodenameUpdated,
 }: SettingsViewProps) {
   const [pubKey, setPubKey] = useState<string | null>(null);
+  const [pqcPubKey, setPqcPubKey] = useState<string | null>(null);
   const [wipedMsg, setWipedMsg] = useState<string | null>(null);
 
   const [editingName, setEditingName] = useState(false);
@@ -87,6 +88,7 @@ export function SettingsView({
 
   useEffect(() => {
     getOwnPublicKeyB64().then(setPubKey).catch(() => setPubKey(null));
+    getOwnPqcPublicKeyB64().then(setPqcPubKey).catch(() => setPqcPubKey(null));
   }, []);
 
   useEffect(() => {
@@ -143,7 +145,8 @@ export function SettingsView({
   const handleWipeKeys = async () => {
     await wipeAllEcdhKeys();
     setPubKey(null);
-    setWipedMsg('Local ECDH private & public keys wiped from IndexedDB.');
+    setPqcPubKey(null);
+    setWipedMsg('Local ECDH & ML-KEM-768 keys wiped from IndexedDB.');
   };
 
   return (
@@ -313,12 +316,17 @@ export function SettingsView({
       <div className="settings-section">
         <h3 className="settings-heading">
           <ShieldCheck size={16} strokeWidth={1.9} color="var(--accent)" />
-          E2EE Key Status (ECDH P-256)
+          E2EE Key Status (Hybrid PQC: ECDH P-256 + ML-KEM-768)
         </h3>
-        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}>
           {pubKey
-            ? `Active Public Key (SPKI): ${pubKey.slice(0, 28)}...${pubKey.slice(-12)}`
+            ? `ECDH Public Key (SPKI): ${pubKey.slice(0, 28)}...${pubKey.slice(-12)}`
             : 'No local ECDH key pair loaded in IndexedDB.'}
+        </p>
+        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
+          {pqcPubKey
+            ? `ML-KEM-768 Public Key: ${pqcPubKey.slice(0, 28)}...${pqcPubKey.slice(-12)}`
+            : 'No local ML-KEM-768 key loaded in IndexedDB.'}
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           <button type="button" className="btn-secondary" onClick={onOpenQrSync}>

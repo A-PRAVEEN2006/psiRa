@@ -7,12 +7,58 @@ import {
   remove,
   set,
 } from 'firebase/database';
-import { db } from '../config/firebase';
-import { decryptGroupMessage, encryptGroupMessage } from '../crypto/aesGcm';
-import { decryptFromContact, encryptForContact } from '../crypto/ecdh';
+import { auth, db } from '../config/firebase';
+import {
+  decryptGroupMessage,
+  decryptWithKey,
+  encryptGroupMessage,
+  encryptWithKey,
+  importAesGcmKey,
+} from '../crypto/aesGcm';
+import {
+  decryptFromContact,
+  encryptForContact,
+  unwrapGroupKey,
+  wrapGroupKeyForMember,
+} from '../crypto/ecdh';
 import { PsiRaConverter } from '../crypto/psiraConverter';
-import type { Group, Message, MessageType, PresenceState } from '../types/models';
+import type {
+  Group,
+  GroupWrappedKeyPayload,
+  Message,
+  MessageType,
+  PresenceState,
+} from '../types/models';
 import { searchAgentById } from './authService';
+
+const groupKeyCache = new Map<string, CryptoKey>();
+const groupKeyRawCache = new Map<string, Uint8Array>();
+
+function extractGroupId(channelPath: string): string | null {
+  return channelPath.startsWith('group_') ? channelPath.slice('group_'.length) : null;
+}
+
+export async function getOrLoadGroupKey(groupId: string): Promise<CryptoKey | null> {
+  const cached = groupKeyCache.get(groupId);
+  if (cached) return cached;
+
+  const myUid = auth.currentUser?.uid;
+  if (!myUid) return null;
+
+  try {
+    const snap = await get(ref(db, `groups/${groupId}/keys/${myUid}`));
+    const val = snap.val() as Partial<GroupWrappedKeyPayload> | null;
+    if (!val?.wrappedKeyB64 || !val.senderEcPubB64) return null;
+
+    const rawBytes = await unwrapGroupKey(val as GroupWrappedKeyPayload);
+    const key = await importAesGcmKey(rawBytes, true);
+    groupKeyCache.set(groupId, key);
+    groupKeyRawCache.set(groupId, rawBytes);
+    return key;
+  } catch {
+    return null;
+  }
+}
 
 const BURN_PURGE_DELAY_MS = 10_000;
 
@@ -213,13 +259,26 @@ export function subscribeGroupMessages(
       }
     });
 
+    const groupId = extractGroupId(channelPath);
+    const groupKey = groupId ? await getOrLoadGroupKey(groupId) : null;
+
     const resolved: DecryptedMessage[] = await Promise.all(
       rawItems.map(async ({ key, raw }) => {
         const msgType = raw.type ?? 'text';
         const { content, decryptionFailed } = await decryptPayloadSafely(
           raw.content,
           msgType,
-          decryptGroupMessage,
+          async (cipher) => {
+            if (groupKey) {
+              try {
+                const res = await decryptWithKey(cipher, groupKey);
+                return PsiRaConverter.decodeAny(res);
+              } catch {
+                // Fall back to legacy GLOBAL_GROUP_KEY
+              }
+            }
+            return decryptGroupMessage(cipher);
+          },
         );
         return {
           id: key,
@@ -256,7 +315,12 @@ export async function sendGroupMessage(
   const type = options.type ?? 'text';
   const payloadToSend =
     type === 'text' && options.encodeCipher ? PsiRaConverter.encode(content) : content;
-  const encrypted = await encryptGroupMessage(payloadToSend);
+
+  const groupId = extractGroupId(channelPath);
+  const groupKey = groupId ? await getOrLoadGroupKey(groupId) : null;
+  const encrypted = groupKey
+    ? await encryptWithKey(payloadToSend, groupKey)
+    : await encryptGroupMessage(payloadToSend);
 
   const newMsg: Message = {
     id: null,
@@ -323,6 +387,16 @@ export async function createGroup(uid: string, name: string): Promise<Group> {
   };
   await set(ref(db, `groups/${groupId}`), group);
   await set(ref(db, `user_groups/${uid}/${groupId}`), true);
+
+  try {
+    const rawGroupKey = crypto.getRandomValues(new Uint8Array(32));
+    const wrapped = await wrapGroupKeyForMember(uid, rawGroupKey, uid);
+    await set(ref(db, `groups/${groupId}/keys/${uid}`), wrapped);
+    groupKeyRawCache.set(groupId, rawGroupKey);
+    groupKeyCache.set(groupId, await importAesGcmKey(rawGroupKey, true));
+  } catch {
+    // Legacy fallback if local keys are not yet initialized
+  }
   return group;
 }
 
@@ -343,6 +417,18 @@ export async function addMemberByAgentId(group: Group, agentId: string): Promise
   }
   await set(ref(db, `user_groups/${user.uid}/${group.id}`), true);
   await set(ref(db, `groups/${group.id}/memberCount`), group.memberCount + 1);
+
+  try {
+    await getOrLoadGroupKey(group.id);
+    const rawGroupKey = groupKeyRawCache.get(group.id);
+    const senderUid = auth.currentUser?.uid;
+    if (rawGroupKey && senderUid) {
+      const wrapped = await wrapGroupKeyForMember(user.uid, rawGroupKey, senderUid);
+      await set(ref(db, `groups/${group.id}/keys/${user.uid}`), wrapped);
+    }
+  } catch {
+    // Member may not have published keys yet; legacy fallback still works
+  }
 }
 
 export async function destroyGroup(groupId: string, myUid: string): Promise<void> {

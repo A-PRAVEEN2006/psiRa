@@ -31,7 +31,7 @@ describe('ECDH P-256 + Key Backup', () => {
     expect(pubB64.length).toBeGreaterThan(60);
 
     const bundle = await exportKeysWithPassphrase('correct-horse-battery-staple');
-    expect(bundle.version).toBe(1);
+    expect(bundle.version).toBe(2);
     expect(bundle.publicKeyB64).toBe(pubB64);
 
     await wipeAllEcdhKeys();

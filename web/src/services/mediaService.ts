@@ -1,5 +1,11 @@
-import { decryptGroupMessage, encryptGroupMessage } from '../crypto/aesGcm';
+import {
+  decryptGroupMessage,
+  decryptWithKey,
+  encryptGroupMessage,
+  encryptWithKey,
+} from '../crypto/aesGcm';
 import { decryptFromContact, encryptForContact } from '../crypto/ecdh';
+import { getOrLoadGroupKey } from './chatService';
 
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB safety limit for RTDB payloads
 
@@ -63,9 +69,16 @@ export async function compressImageToDataUrl(
 export async function encryptMediaPayload(
   dataUrl: string,
   targetUid: string | null,
+  groupId?: string | null,
 ): Promise<string> {
   if (targetUid) {
     return encryptForContact(targetUid, dataUrl);
+  }
+  if (groupId) {
+    const groupKey = await getOrLoadGroupKey(groupId);
+    if (groupKey) {
+      return encryptWithKey(dataUrl, groupKey);
+    }
   }
   return encryptGroupMessage(dataUrl);
 }
@@ -73,9 +86,20 @@ export async function encryptMediaPayload(
 export async function decryptMediaPayload(
   ciphertext: string,
   targetUid: string | null,
+  groupId?: string | null,
 ): Promise<string> {
   if (targetUid) {
     return decryptFromContact(targetUid, ciphertext);
+  }
+  if (groupId) {
+    const groupKey = await getOrLoadGroupKey(groupId);
+    if (groupKey) {
+      try {
+        return await decryptWithKey(ciphertext, groupKey);
+      } catch {
+        // Fall back to legacy GLOBAL_GROUP_KEY
+      }
+    }
   }
   return decryptGroupMessage(ciphertext);
 }

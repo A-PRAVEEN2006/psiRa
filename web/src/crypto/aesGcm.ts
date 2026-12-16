@@ -69,16 +69,18 @@ export function getSharedFallbackKeyV1(): Promise<CryptoKey> {
 }
 
 /**
- * Encrypts [plaintext] using AES-256-GCM with a fresh random 12-byte IV.
+ * Encrypts raw [plainBytes] using AES-256-GCM with a fresh random 12-byte IV.
  * Output format: Base64( IV || ciphertext || GCM_tag ), NO_WRAP.
  */
-export async function encryptWithKey(plaintext: string, key: CryptoKey): Promise<string> {
+export async function encryptBytesWithKey(
+  plainBytes: Uint8Array,
+  key: CryptoKey,
+): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_SIZE));
-  const encoded = encoder.encode(plaintext);
   const cipherBuffer = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: iv as BufferSource, tagLength: GCM_TAG_BITS },
     key,
-    encoded as BufferSource,
+    plainBytes as BufferSource,
   );
   const cipherBytes = new Uint8Array(cipherBuffer);
   const combined = new Uint8Array(IV_SIZE + cipherBytes.length);
@@ -88,10 +90,12 @@ export async function encryptWithKey(plaintext: string, key: CryptoKey): Promise
 }
 
 /**
- * Decrypts a Base64( IV || ciphertext || GCM_tag ) payload produced by [encryptWithKey]
- * or Android's AESEncryption.encryptWithKey.
+ * Decrypts a Base64( IV || ciphertext || GCM_tag ) payload to raw bytes.
  */
-export async function decryptWithKey(ciphertextB64: string, key: CryptoKey): Promise<string> {
+export async function decryptBytesWithKey(
+  ciphertextB64: string,
+  key: CryptoKey,
+): Promise<Uint8Array> {
   const combined = base64ToBytes(ciphertextB64);
   if (combined.length <= IV_SIZE) {
     throw new Error('Ciphertext too short');
@@ -103,7 +107,24 @@ export async function decryptWithKey(ciphertextB64: string, key: CryptoKey): Pro
     key,
     ciphertext as BufferSource,
   );
-  return decoder.decode(plainBuffer);
+  return new Uint8Array(plainBuffer);
+}
+
+/**
+ * Encrypts [plaintext] using AES-256-GCM with a fresh random 12-byte IV.
+ * Output format: Base64( IV || ciphertext || GCM_tag ), NO_WRAP.
+ */
+export async function encryptWithKey(plaintext: string, key: CryptoKey): Promise<string> {
+  return encryptBytesWithKey(encoder.encode(plaintext), key);
+}
+
+/**
+ * Decrypts a Base64( IV || ciphertext || GCM_tag ) payload produced by [encryptWithKey]
+ * or Android's AESEncryption.encryptWithKey.
+ */
+export async function decryptWithKey(ciphertextB64: string, key: CryptoKey): Promise<string> {
+  const plainBytes = await decryptBytesWithKey(ciphertextB64, key);
+  return decoder.decode(plainBytes);
 }
 
 export async function encryptGroupMessage(plaintext: string): Promise<string> {

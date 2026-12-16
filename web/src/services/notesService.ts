@@ -1,10 +1,24 @@
 import {
   base64ToBytes,
   bytesToBase64,
+  decryptBytesWithKey,
   decryptWithKey,
+  encryptBytesWithKey,
   encryptWithKey,
   importAesGcmKey,
 } from '../crypto/aesGcm';
+import {
+  deriveRawEcdhSecret,
+  getOwnMlKemSecretKey,
+  getOwnPqcPublicKeyB64,
+  getOwnPrivateKey,
+  getOwnPublicKeyB64,
+} from '../crypto/ecdh';
+import {
+  decapsulateMlKem,
+  deriveHybridAesKey,
+  encapsulateMlKem,
+} from '../crypto/hybridPqc';
 import type { Note, NoteFont, NotePaperStyle, NoteTheme } from '../types/models';
 
 const NOTES_DB_NAME = 'psira-notes-db';
@@ -12,6 +26,7 @@ const NOTES_DB_VERSION = 1;
 const NOTES_STORE = 'notes';
 const META_STORE = 'meta';
 const LOCAL_KEY_ID = 'notes_aes_key_b64';
+const LOCAL_PQC_WRAPPED_KEY_ID = 'notes_pqc_wrapped_key';
 
 const VALID_PAPER_STYLES: ReadonlySet<NotePaperStyle> = new Set([
   'blank',
@@ -105,37 +120,93 @@ function openNotesDb(): Promise<IDBDatabase> {
   });
 }
 
-async function getNotesKey(): Promise<CryptoKey> {
-  let rawB64: string | null = null;
+async function metaGet(key: string): Promise<string | null> {
   if (!hasIndexedDb()) {
-    rawB64 = memoryMeta.get(LOCAL_KEY_ID) ?? null;
-  } else {
-    const db = await openNotesDb();
-    rawB64 = await new Promise((resolve, reject) => {
-      const tx = db.transaction(META_STORE, 'readonly');
-      const req = tx.objectStore(META_STORE).get(LOCAL_KEY_ID);
-      req.onsuccess = () => resolve((req.result as string | undefined) ?? null);
-      req.onerror = () => reject(req.error);
-    });
+    return memoryMeta.get(key) ?? null;
   }
+  const db = await openNotesDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(META_STORE, 'readonly');
+    const req = tx.objectStore(META_STORE).get(key);
+    req.onsuccess = () => resolve((req.result as string | undefined) ?? null);
+    req.onerror = () => reject(req.error);
+  });
+}
 
-  if (!rawB64) {
-    const rawBytes = crypto.getRandomValues(new Uint8Array(32));
-    rawB64 = bytesToBase64(rawBytes);
-    if (!hasIndexedDb()) {
-      memoryMeta.set(LOCAL_KEY_ID, rawB64);
-    } else {
-      const db = await openNotesDb();
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction(META_STORE, 'readwrite');
-        tx.objectStore(META_STORE).put(rawB64, LOCAL_KEY_ID);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
+async function metaSet(key: string, value: string): Promise<void> {
+  if (!hasIndexedDb()) {
+    memoryMeta.set(key, value);
+    return;
+  }
+  const db = await openNotesDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(META_STORE, 'readwrite');
+    tx.objectStore(META_STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+interface WrappedNotesKey {
+  kemCiphertextB64: string;
+  wrappedKeyB64: string;
+}
+
+async function tryWrapNotesKeyWithHybridPqc(rawBytes: Uint8Array): Promise<boolean> {
+  const [ecPriv, ecPubB64, pqcPubB64] = await Promise.all([
+    getOwnPrivateKey(),
+    getOwnPublicKeyB64(),
+    getOwnPqcPublicKeyB64(),
+  ]);
+  if (!ecPriv || !ecPubB64 || !pqcPubB64) return false;
+
+  const ecdhSecret = await deriveRawEcdhSecret(ecPriv, ecPubB64);
+  const enc = encapsulateMlKem(base64ToBytes(pqcPubB64));
+  const wrapKey = await deriveHybridAesKey(ecdhSecret, enc.sharedSecret);
+  const wrappedKeyB64 = await encryptBytesWithKey(rawBytes, wrapKey);
+  await metaSet(
+    LOCAL_PQC_WRAPPED_KEY_ID,
+    JSON.stringify({ kemCiphertextB64: enc.cipherTextB64, wrappedKeyB64 } satisfies WrappedNotesKey),
+  );
+  return true;
+}
+
+async function getNotesKey(): Promise<CryptoKey> {
+  const wrappedJson = await metaGet(LOCAL_PQC_WRAPPED_KEY_ID);
+  if (wrappedJson) {
+    try {
+      const parsed = JSON.parse(wrappedJson) as WrappedNotesKey;
+      const [ecPriv, ecPubB64, mlkemSk] = await Promise.all([
+        getOwnPrivateKey(),
+        getOwnPublicKeyB64(),
+        getOwnMlKemSecretKey(),
+      ]);
+      if (ecPriv && ecPubB64 && mlkemSk) {
+        const mlkemSecret = decapsulateMlKem(base64ToBytes(parsed.kemCiphertextB64), mlkemSk);
+        const ecdhSecret = await deriveRawEcdhSecret(ecPriv, ecPubB64);
+        const wrapKey = await deriveHybridAesKey(ecdhSecret, mlkemSecret);
+        const rawBytes = await decryptBytesWithKey(parsed.wrappedKeyB64, wrapKey);
+        return importAesGcmKey(rawBytes);
+      }
+    } catch {
+      // Fall through to legacy key if available
     }
   }
 
-  return importAesGcmKey(base64ToBytes(rawB64));
+  let rawB64 = await metaGet(LOCAL_KEY_ID);
+  if (!rawB64) {
+    const rawBytes = crypto.getRandomValues(new Uint8Array(32));
+    const wrapped = await tryWrapNotesKeyWithHybridPqc(rawBytes).catch(() => false);
+    if (!wrapped) {
+      rawB64 = bytesToBase64(rawBytes);
+      await metaSet(LOCAL_KEY_ID, rawB64);
+    }
+    return importAesGcmKey(rawBytes);
+  }
+
+  const rawBytes = base64ToBytes(rawB64);
+  await tryWrapNotesKeyWithHybridPqc(rawBytes).catch(() => false);
+  return importAesGcmKey(rawBytes);
 }
 
 export async function listNotes(): Promise<Note[]> {

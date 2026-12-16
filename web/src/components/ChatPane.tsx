@@ -18,6 +18,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { getContactSafetyNumber } from '../crypto/ecdh';
 import { PsiRaConverter } from '../crypto/psiraConverter';
 import { PsiRaEmblem } from './PsiRaEmblem';
 import {
@@ -75,6 +76,7 @@ export function ChatPane({
   const [memberStatus, setMemberStatus] = useState<string | null>(null);
   const [showDestroyConfirm, setShowDestroyConfirm] = useState(false);
   const [destroyingGroup, setDestroyingGroup] = useState(false);
+  const [safetyNumber, setSafetyNumber] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,6 +105,7 @@ export function ChatPane({
     setMediaError(null);
     setShowDestroyConfirm(false);
     setShowAddMember(false);
+    setSafetyNumber(null);
     if (!target || !myUid) return;
 
     if (target.kind === 'direct' && target.user.uid) {
@@ -315,10 +318,30 @@ export function ChatPane({
           <div>
             <div className="chat-header-title">
               <span>{headerTitle}</span>
-              <span className="e2ee-badge">
+              <button
+                type="button"
+                className="e2ee-badge"
+                style={{ cursor: target.kind === 'direct' ? 'pointer' : 'default', border: 'none' }}
+                title={
+                  safetyNumber
+                    ? `Safety Number: ${safetyNumber}`
+                    : target.kind === 'direct'
+                      ? 'Click to verify Hybrid PQC Safety Number'
+                      : 'Hybrid PQC E2EE'
+                }
+                onClick={() => {
+                  if (target.kind === 'direct' && target.user.uid) {
+                    if (safetyNumber) {
+                      setSafetyNumber(null);
+                    } else {
+                      void getContactSafetyNumber(target.user.uid).then(setSafetyNumber);
+                    }
+                  }
+                }}
+              >
                 <Lock size={11} strokeWidth={2} />
-                E2EE
-              </span>
+                {safetyNumber ? `SN: ${safetyNumber.slice(0, 17)}…` : 'E2EE'}
+              </button>
             </div>
             <div className="chat-header-sub">
               {target.kind === 'direct' ? (

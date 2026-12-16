@@ -60,7 +60,7 @@ export function QrSyncModal({ uid, onClose, onSynced }: QrSyncModalProps) {
       sessionId,
       () => {
         setQrStatus('synced');
-        setQrMessage('ECDH keys imported from Android device!');
+        setQrMessage('Hybrid PQC keys (ECDH P-256 + ML-KEM-768) imported from Android device!');
         onSynced?.();
       },
       (err) => {
@@ -161,7 +161,7 @@ export function QrSyncModal({ uid, onClose, onSynced }: QrSyncModalProps) {
           <div style={{ textAlign: 'center' }}>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
               Open PsiRa on Android &rarr; <strong>Settings &rarr; Link Web Device</strong> and scan
-              this QR code to transfer your ECDH identity key.
+              this QR code to transfer your ECDH + ML-KEM-768 identity keys.
             </p>
             <div className="qr-box">
               <QRCodeSVG value={qrPayload} size={196} level="M" />

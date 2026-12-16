@@ -22,6 +22,25 @@ export interface User {
   banned: boolean;
   online: boolean;
   publicKey?: string | null;
+  pqcPublicKey?: string | null;
+}
+
+export interface PqcSessionPayload {
+  initiatorUid: string;
+  responderUid: string;
+  initiatorEcPubB64: string;
+  responderEcPubB64: string;
+  responderPqcPubB64: string;
+  kemCiphertextB64: string;
+  createdAt: number;
+}
+
+export interface GroupWrappedKeyPayload {
+  wrappedKeyB64: string;
+  kemCiphertextB64?: string | null;
+  senderUid: string;
+  senderEcPubB64: string;
+  version: 'pqc-v1' | 'ecdh-v1';
 }
 
 export interface Group {
@@ -84,14 +103,16 @@ export interface QrPairingPayload {
   sessionId: string;
   publicKeyB64: string;
   privateKeyEncrypted?: string;
+  pqcSeedB64?: string;
   createdAt: number;
 }
 
 export interface KeyBackupBundle {
-  version: 1;
+  version: 1 | 2;
   saltB64: string;
   ivB64: string;
   ciphertextB64: string;
   publicKeyB64: string;
+  pqcPublicKeyB64?: string;
   createdAt: number;
 }
