@@ -86,7 +86,7 @@ object MediaVaultManager {
             ?: throw IllegalArgumentException("Cannot open input stream for URI")
 
         // 2 ─ Encrypt and write main file
-        val encBytes = MediaVaultCipher.encryptBytes(sourceBytes)
+        val encBytes = MediaVaultCipher.encryptBytes(ctx, sourceBytes)
         File(vaultDir(ctx), encFileName).writeBytes(encBytes)
 
         // 3 ─ Generate thumbnail
@@ -116,8 +116,8 @@ object MediaVaultManager {
         val thumbBytes = thumbBitmap?.let {
             val bos = ByteArrayOutputStream()
             it.compress(Bitmap.CompressFormat.JPEG, 80, bos)
-            MediaVaultCipher.encryptBytes(bos.toByteArray())
-        } ?: MediaVaultCipher.encryptBytes(ByteArray(0))
+            MediaVaultCipher.encryptBytes(ctx, bos.toByteArray())
+        } ?: MediaVaultCipher.encryptBytes(ctx, ByteArray(0))
 
         File(vaultDir(ctx), thumbFileName).writeBytes(thumbBytes)
 
@@ -148,7 +148,7 @@ object MediaVaultManager {
     fun decryptToTemp(ctx: Context, item: VaultMediaItem): File {
         val encFile = File(vaultDir(ctx), item.encFileName)
         val encBytes = encFile.readBytes()
-        val plainBytes = MediaVaultCipher.decryptBytes(encBytes)
+        val plainBytes = MediaVaultCipher.decryptBytes(ctx, encBytes)
 
         val ext = extensionForMime(item.mimeType)
         val tmpFile = File(tmpDir(ctx), "${item.id}_view.$ext")
@@ -165,7 +165,7 @@ object MediaVaultManager {
             val encFile = File(vaultDir(ctx), item.thumbFileName)
             if (!encFile.exists()) return null
             val encBytes = encFile.readBytes()
-            val plainBytes = MediaVaultCipher.decryptBytes(encBytes)
+            val plainBytes = MediaVaultCipher.decryptBytes(ctx, encBytes)
             if (plainBytes.isEmpty()) return null
             val tmpFile = File(tmpDir(ctx), "${item.id}_thumb.jpg")
             tmpFile.writeBytes(plainBytes)
@@ -201,7 +201,7 @@ object MediaVaultManager {
         return try {
             val encFile = File(vaultDir(ctx), item.encFileName)
             if (!encFile.exists()) return false
-            val plainBytes = MediaVaultCipher.decryptBytes(encFile.readBytes())
+            val plainBytes = MediaVaultCipher.decryptBytes(ctx, encFile.readBytes())
 
             val contentValues = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, item.originalName)

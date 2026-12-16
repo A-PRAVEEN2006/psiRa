@@ -323,9 +323,12 @@ class WifiDirectChatActivity : BaseActivity() {
         serverSocket = null
     }
 
+    @Volatile
+    private var pqcSessionKey: javax.crypto.SecretKey? = null
+
     private fun sendMessage(text: String) {
         val encrypted = try {
-            AESEncryption.encryptWithKey(text, AESEncryption.GLOBAL_GROUP_KEY)
+            AESEncryption.encryptWithKey(text, pqcSessionKey ?: AESEncryption.GLOBAL_GROUP_KEY)
         } catch (e: Exception) {
             PsiRaConverter.encode(text)
         }
@@ -439,10 +442,71 @@ class WifiDirectChatActivity : BaseActivity() {
 
         override fun run() {
             val reader = BufferedReader(InputStreamReader(inputStream))
+            val myEcKp = HybridPqcEngine.generateEcKeyPair()
+            val myMlKem = HybridPqcEngine.generateMlKemKeyPair()
+            val myEcPubB64 = android.util.Base64.encodeToString(myEcKp.public.encoded, android.util.Base64.NO_WRAP)
+            val myPqcPubB64 = android.util.Base64.encodeToString(myMlKem.publicKeyBytes, android.util.Base64.NO_WRAP)
+            var peerEcPubB64: String? = null
+
+            // Initiate Hybrid PQC ephemeral handshake
+            try {
+                val hello = org.json.JSONObject().apply {
+                    put("ecPubB64", myEcPubB64)
+                    put("pqcPubB64", myPqcPubB64)
+                }.toString()
+                write("__PSIRA_PQC_HELLO__:$hello")
+            } catch (_: Exception) {}
+
             try {
                 while (!isInterrupted && !socket.isClosed) {
                     val received = reader.readLine() ?: break
-                    val decoded = try {
+                    if (received.startsWith("__PSIRA_PQC_HELLO__:")) {
+                        try {
+                            val json = org.json.JSONObject(received.removePrefix("__PSIRA_PQC_HELLO__:"))
+                            val theirEcB64 = json.getString("ecPubB64")
+                            val theirPqcB64 = json.getString("pqcPubB64")
+                            peerEcPubB64 = theirEcB64
+                            if (myEcPubB64 < theirEcB64) {
+                                val theirEcPub = HybridPqcEngine.decodeEcPublicKey(
+                                    android.util.Base64.decode(theirEcB64, android.util.Base64.NO_WRAP)
+                                )
+                                val ecdhSecret = HybridPqcEngine.computeEcdhRawSecret(myEcKp.private, theirEcPub)
+                                val encap = HybridPqcEngine.encapsulate(
+                                    android.util.Base64.decode(theirPqcB64, android.util.Base64.NO_WRAP)
+                                )
+                                pqcSessionKey = HybridPqcEngine.deriveHybridAesKey(ecdhSecret, encap.sharedSecretBytes)
+                                val kemCtB64 = android.util.Base64.encodeToString(encap.ciphertextBytes, android.util.Base64.NO_WRAP)
+                                write("__PSIRA_PQC_KEM__:$kemCtB64")
+                                handler.post { tvStatus.text = "SIGNAL: HYBRID PQC LINKED" }
+                            }
+                        } catch (_: Exception) {}
+                        continue
+                    }
+                    if (received.startsWith("__PSIRA_PQC_KEM__:")) {
+                        try {
+                            val theirEcB64 = peerEcPubB64 ?: continue
+                            val kemCt = android.util.Base64.decode(
+                                received.removePrefix("__PSIRA_PQC_KEM__:"),
+                                android.util.Base64.NO_WRAP
+                            )
+                            val theirEcPub = HybridPqcEngine.decodeEcPublicKey(
+                                android.util.Base64.decode(theirEcB64, android.util.Base64.NO_WRAP)
+                            )
+                            val ecdhSecret = HybridPqcEngine.computeEcdhRawSecret(myEcKp.private, theirEcPub)
+                            val mlkemSecret = HybridPqcEngine.decapsulate(myMlKem.seedBytes, kemCt)
+                            pqcSessionKey = HybridPqcEngine.deriveHybridAesKey(ecdhSecret, mlkemSecret)
+                            handler.post { tvStatus.text = "SIGNAL: HYBRID PQC LINKED" }
+                        } catch (_: Exception) {}
+                        continue
+                    }
+
+                    val activeKey = pqcSessionKey
+                    val decoded = (if (activeKey != null) {
+                        try {
+                            val d = AESEncryption.decryptWithKey(received, activeKey)
+                            if (d != received && d.isNotEmpty()) d else null
+                        } catch (_: Exception) { null }
+                    } else null) ?: try {
                         AESEncryption.decryptWithKey(received, AESEncryption.GLOBAL_GROUP_KEY)
                     } catch (e: Exception) {
                         PsiRaConverter.decodeAny(received)
@@ -456,6 +520,7 @@ class WifiDirectChatActivity : BaseActivity() {
                 }
             } catch (_: Exception) {
             } finally {
+                pqcSessionKey = null
                 try {
                     socket.close()
                 } catch (_: IOException) {

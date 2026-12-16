@@ -24,6 +24,7 @@ class MessageAdapter(
 ) : RecyclerView.Adapter<MessageAdapter.MessageViewHolder>() {
 
     var chatDbRef: DatabaseReference? = null
+    var groupKey: javax.crypto.SecretKey? = null
     var onQuoteClicked: ((String?) -> Unit)? = null
 
     var isMirrored: Boolean = false
@@ -113,13 +114,22 @@ class MessageAdapter(
         val rawResolved = if (alreadyDecrypted) {
             message.content ?: ""
         } else {
-            try { 
-                AESEncryption.decryptWithKey(message.content ?: "", AESEncryption.GLOBAL_GROUP_KEY) 
+            val raw = message.content ?: ""
+            val primaryKey = groupKey
+            val fromGroup = if (primaryKey != null) {
+                try {
+                    val d = AESEncryption.decryptWithKey(raw, primaryKey)
+                    if (d != raw && d.isNotEmpty()) d else null
+                } catch (_: Exception) { null }
+            } else null
+
+            fromGroup ?: try {
+                AESEncryption.decryptWithKey(raw, AESEncryption.GLOBAL_GROUP_KEY)
             } catch (e: Exception) {
                 try {
-                    AESEncryption.decrypt(message.content ?: "")
+                    AESEncryption.decrypt(raw)
                 } catch (e2: Exception) {
-                    message.content ?: ""
+                    raw
                 }
             }
         }

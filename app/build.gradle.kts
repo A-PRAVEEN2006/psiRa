@@ -80,4 +80,7 @@ dependencies {
 
     // QR Code Scanner for Link Web Device
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+
+    // Pure-JVM Post-Quantum Cryptography (FIPS 203 ML-KEM-768 + HKDF-SHA256)
+    implementation("org.bouncycastle:bcprov-jdk18on:1.80")
 }

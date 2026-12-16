@@ -163,6 +163,7 @@ class GroupsActivity : BaseActivity() {
         
         db.getReference("groups").child(groupId).setValue(newGroup).addOnSuccessListener {
             db.getReference("user_groups").child(user.uid).child(groupId).setValue(true)
+            GroupKeyManager.getOrFetchGroupKey(this, groupId) {}
             Toast.makeText(this, "Enclave Created: #$groupId", Toast.LENGTH_LONG).show()
         }
     }
@@ -219,6 +220,7 @@ class GroupsActivity : BaseActivity() {
         fun attachUserToGroup(uid: String) {
             db.getReference("user_groups").child(uid).child(group.id!!).setValue(true)
             db.getReference("groups").child(group.id!!).child("memberCount").setValue(group.memberCount + 1)
+            GroupKeyManager.wrapGroupKeyForMember(this@GroupsActivity, group.id!!, uid)
             Toast.makeText(this@GroupsActivity, "Agent #$cleanId added securely.", Toast.LENGTH_SHORT).show()
         }
 

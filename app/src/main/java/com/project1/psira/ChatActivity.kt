@@ -64,6 +64,8 @@ class ChatActivity : BaseActivity() {
         presenceListener?.let { presenceRef.removeEventListener(it) }
     }
 
+    private var activeGroupKey: javax.crypto.SecretKey? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ScreenSecurityHelper.apply(this)
@@ -150,6 +152,15 @@ class ChatActivity : BaseActivity() {
         db = FirebaseDatabase.getInstance().getReference(channelName)
         db.keepSynced(true) // Ensure offline message consistency
         messageAdapter.chatDbRef = db // Link for deletions
+
+        if (channelName.startsWith("group_")) {
+            val groupId = channelName.removePrefix("group_")
+            GroupKeyManager.getOrFetchGroupKey(this, groupId) { key ->
+                activeGroupKey = key
+                messageAdapter.groupKey = key
+                messageAdapter.notifyDataSetChanged()
+            }
+        }
 
         val btnWipe = findViewById<ImageButton>(R.id.btnWipeChat)
         btnWipe?.setOnClickListener {
@@ -330,11 +341,15 @@ class ChatActivity : BaseActivity() {
             "doc" -> "📄 Document"
             "steg" -> "🕵️ Hidden Image"
             else -> {
-                try {
-                    AESEncryption.decryptWithKey(message.content ?: "", AESEncryption.GLOBAL_GROUP_KEY)
-                } catch (e: Exception) {
-                    message.content ?: ""
-                }
+                val primaryKey = activeGroupKey ?: AESEncryption.GLOBAL_GROUP_KEY
+                val raw = message.content ?: ""
+                val decPrimary = try {
+                    AESEncryption.decryptWithKey(raw, primaryKey)
+                } catch (_: Exception) { raw }
+                if (decPrimary != raw || activeGroupKey == null) decPrimary
+                else try {
+                    AESEncryption.decryptWithKey(raw, AESEncryption.GLOBAL_GROUP_KEY)
+                } catch (_: Exception) { raw }
             }
         }
         tvReplySender.text = message.sender ?: "Agent"
@@ -355,8 +370,8 @@ class ChatActivity : BaseActivity() {
     private fun sendMessage(content: String, type: String, isBurnable: Boolean, senderName: String, encodeCipher: Boolean = false) {
         try {
             val textToSend = if (type == "text" && encodeCipher) PsiRaConverter.encode(content) else content
-            // Encrypt all payloads with group AES-256-GCM
-            val encrypted = AESEncryption.encryptWithKey(textToSend, AESEncryption.GLOBAL_GROUP_KEY)
+            // Encrypt all payloads with per-group Hybrid-PQC-wrapped key (or global key for public channel)
+            val encrypted = AESEncryption.encryptWithKey(textToSend, activeGroupKey ?: AESEncryption.GLOBAL_GROUP_KEY)
             val replySnippet = if (activeReplyMessage != null) tvReplyText.text.toString() else null
             val replySender = activeReplyMessage?.sender
             val replyId = activeReplyMessage?.id
@@ -457,7 +472,7 @@ class ChatActivity : BaseActivity() {
                     val key = javax.crypto.spec.SecretKeySpec(keyBytes, "AES")
                     AESEncryption.encryptWithKey(secret, key).toByteArray(Charsets.UTF_8)
                 } else {
-                    AESEncryption.encryptWithKey(secret, AESEncryption.GLOBAL_GROUP_KEY).toByteArray(Charsets.UTF_8)
+                    AESEncryption.encryptWithKey(secret, activeGroupKey ?: AESEncryption.GLOBAL_GROUP_KEY).toByteArray(Charsets.UTF_8)
                 }
 
                 val stegoBitmap = StegoHelper.conceal(bitmap, encryptedData)

@@ -1,9 +1,11 @@
 package com.project1.psira
 
 import android.content.Context
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.security.SecureRandom
 import java.util.UUID
 
 /**
@@ -16,6 +18,11 @@ object LocalNotesStore {
 
     private const val FILE_NAME = "local_notes_vault.enc"
     private const val TMP_FILE_NAME = "local_notes_vault.enc.tmp"
+    private const val NOTES_PQC_PREFS = "PsiRaNotesPqcPrefs"
+    private const val PREF_NOTES_SEED_ENC = "notes_mlkem_seed_enc"
+    private const val PREF_NOTES_PUB = "notes_mlkem_pub_b64"
+    private const val PREF_NOTES_MASTER_ENC = "notes_master_enc"
+    private const val PQC1_PREFIX = "PQC1:"
 
     private val validPaperStyles = setOf(
         Note.PAPER_BLANK,
@@ -106,7 +113,11 @@ object LocalNotesStore {
         if (encrypted.isEmpty()) return emptyList()
 
         val jsonText = try {
-            AESEncryption.decrypt(encrypted)
+            if (encrypted.startsWith(PQC1_PREFIX)) {
+                decryptPqcNotes(context, encrypted)
+            } else {
+                AESEncryption.decrypt(encrypted)
+            }
         } catch (_: Exception) {
             return emptyList()
         }
@@ -161,7 +172,7 @@ object LocalNotesStore {
             }
             arr.put(obj)
         }
-        val encrypted = AESEncryption.encrypt(arr.toString())
+        val encrypted = encryptPqcNotes(context, arr.toString())
         val tmpFile = File(context.filesDir, TMP_FILE_NAME)
         val targetFile = vaultFile(context)
         tmpFile.writeText(encrypted, Charsets.UTF_8)
@@ -179,4 +190,56 @@ object LocalNotesStore {
 
     fun normalizeFont(font: String?): String =
         if (font in validFonts) font!! else Note.FONT_SANS
+
+    private fun getOrCreateNotesPqcKeys(context: Context): Pair<ByteArray, ByteArray> {
+        val prefs = context.getSharedPreferences(NOTES_PQC_PREFS, Context.MODE_PRIVATE)
+        val seedEnc = prefs.getString(PREF_NOTES_SEED_ENC, null)
+        val pubB64 = prefs.getString(PREF_NOTES_PUB, null)
+        val masterEnc = prefs.getString(PREF_NOTES_MASTER_ENC, null)
+        if (seedEnc != null && pubB64 != null && masterEnc != null) {
+            try {
+                val seed = Base64.decode(AESEncryption.decrypt(seedEnc), Base64.NO_WRAP)
+                val master = Base64.decode(AESEncryption.decrypt(masterEnc), Base64.NO_WRAP)
+                val pub = Base64.decode(pubB64, Base64.NO_WRAP)
+                if (seed.size == HybridPqcEngine.MLKEM_768_SEED_BYTES &&
+                    master.size == 32 &&
+                    pub.size == HybridPqcEngine.MLKEM_768_PUBLIC_KEY_BYTES
+                ) {
+                    return Pair(pub, master)
+                }
+            } catch (_: Exception) {}
+        }
+        val mlkem = HybridPqcEngine.generateMlKemKeyPair()
+        val master = ByteArray(32).apply { SecureRandom().nextBytes(this) }
+        prefs.edit()
+            .putString(PREF_NOTES_SEED_ENC, AESEncryption.encrypt(Base64.encodeToString(mlkem.seedBytes, Base64.NO_WRAP)))
+            .putString(PREF_NOTES_PUB, Base64.encodeToString(mlkem.publicKeyBytes, Base64.NO_WRAP))
+            .putString(PREF_NOTES_MASTER_ENC, AESEncryption.encrypt(Base64.encodeToString(master, Base64.NO_WRAP)))
+            .apply()
+        return Pair(mlkem.publicKeyBytes, master)
+    }
+
+    private fun encryptPqcNotes(context: Context, plaintextJson: String): String {
+        val (pubBytes, masterBytes) = getOrCreateNotesPqcKeys(context)
+        val encap = HybridPqcEngine.encapsulate(pubBytes)
+        val aesKey = HybridPqcEngine.deriveHybridAesKeyBytes(masterBytes, encap.sharedSecretBytes)
+        val ctBytes = HybridPqcEngine.encryptAesGcm(plaintextJson.toByteArray(Charsets.UTF_8), aesKey)
+        val kemB64 = Base64.encodeToString(encap.ciphertextBytes, Base64.NO_WRAP)
+        val ctB64 = Base64.encodeToString(ctBytes, Base64.NO_WRAP)
+        return "$PQC1_PREFIX$kemB64:$ctB64"
+    }
+
+    private fun decryptPqcNotes(context: Context, payload: String): String {
+        val body = payload.removePrefix(PQC1_PREFIX)
+        val parts = body.split(":", limit = 2)
+        require(parts.size == 2) { "Invalid PQC1 notes payload" }
+        val kemCt = Base64.decode(parts[0], Base64.NO_WRAP)
+        val ctBytes = Base64.decode(parts[1], Base64.NO_WRAP)
+        val prefs = context.getSharedPreferences(NOTES_PQC_PREFS, Context.MODE_PRIVATE)
+        val seed = Base64.decode(AESEncryption.decrypt(prefs.getString(PREF_NOTES_SEED_ENC, null)!!), Base64.NO_WRAP)
+        val master = Base64.decode(AESEncryption.decrypt(prefs.getString(PREF_NOTES_MASTER_ENC, null)!!), Base64.NO_WRAP)
+        val mlkemSecret = HybridPqcEngine.decapsulate(seed, kemCt)
+        val aesKey = HybridPqcEngine.deriveHybridAesKeyBytes(master, mlkemSecret)
+        return String(HybridPqcEngine.decryptAesGcm(ctBytes, aesKey), Charsets.UTF_8)
+    }
 }
