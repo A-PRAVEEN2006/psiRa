@@ -25,6 +25,7 @@ class ChatsActivity : BaseActivity() {
     private lateinit var chatAdapter: DirectChatAdapter
 
     private var activeFilter = "ALL"
+    private var searchQuery = ""
     private var chipAll: TextView? = null
     private var chipUnread: TextView? = null
     private var chipDirect: TextView? = null
@@ -92,8 +93,30 @@ class ChatsActivity : BaseActivity() {
         val rvChats: RecyclerView = findViewById(R.id.rvChats)
         rvChats.layoutManager = LinearLayoutManager(this)
         chatList = ArrayList()
-        chatAdapter = DirectChatAdapter(chatList)
+        chatAdapter = DirectChatAdapter(chatList) { user -> deleteDirectChat(user) }
         rvChats.adapter = chatAdapter
+
+        val btnSearchChats = findViewById<android.widget.ImageView>(R.id.btnSearchChats)
+        val etSearchChats = findViewById<EditText>(R.id.etSearchChats)
+        btnSearchChats?.setOnClickListener {
+            if (etSearchChats.visibility == android.view.View.VISIBLE) {
+                etSearchChats.setText("")
+                searchQuery = ""
+                etSearchChats.visibility = android.view.View.GONE
+                applyFilter()
+            } else {
+                etSearchChats.visibility = android.view.View.VISIBLE
+                etSearchChats.requestFocus()
+            }
+        }
+        etSearchChats?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                applyFilter()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
         val currentUser = FirebaseAuth.getInstance().currentUser
         val db = FirebaseDatabase.getInstance()
@@ -156,11 +179,12 @@ class ChatsActivity : BaseActivity() {
                                     var totalReceived = 0
                                     var lastMsg: Message? = null
 
-                                    val myDisplayName = FirebaseAuth.getInstance().currentUser?.displayName
+                                    val myDisplayName = FirebaseAuth.getInstance().currentUser?.displayName?.trim().orEmpty()
 
                                     for (child in msgSnapshot.children) {
                                         val msg = child.getValue(Message::class.java) ?: continue
-                                        val isFromMe = (msg.sender == myDisplayName)
+                                        val senderName = msg.sender?.trim().orEmpty()
+                                        val isFromMe = myDisplayName.isNotEmpty() && senderName.equals(myDisplayName, ignoreCase = true)
                                         if (!isFromMe) {
                                             totalReceived++
                                             if (msg.status == "sent") {
@@ -174,7 +198,8 @@ class ChatsActivity : BaseActivity() {
                                     }
 
                                     if (lastMsg != null) {
-                                        val isFromMe = (lastMsg.sender == myDisplayName)
+                                        val lastSenderName = lastMsg.sender?.trim().orEmpty()
+                                        val isFromMe = myDisplayName.isNotEmpty() && lastSenderName.equals(myDisplayName, ignoreCase = true)
                                         var previewContent = ""
                                         if (lastMsg.type == "text") {
                                             val rawContent = lastMsg.content ?: ""
@@ -189,12 +214,16 @@ class ChatsActivity : BaseActivity() {
                                                 decrypted
                                             }
 
-                                            // If still ciphertext, trigger asynchronous ECDH derivation to decode
-                                            if (decoded == rawContent && rawContent.length > 20) {
+                                            val looksEncrypted = (decoded == rawContent && rawContent.length > 20) ||
+                                                decoded.startsWith("PQC1:") || decoded.startsWith("ENC:") ||
+                                                (decoded.length > 48 && !decoded.contains(" "))
+
+                                            if (looksEncrypted) {
+                                                previewContent = "Encrypted message"
                                                 ECDHKeyManager.deriveSharedKey(this@ChatsActivity, targetUid, onReady = {
                                                     val freshDecrypted = ECDHKeyManager.decryptFromContact(this@ChatsActivity, targetUid, rawContent)
                                                     val freshDecoded = try { PsiRaConverter.decodeAny(freshDecrypted) } catch (_: Exception) { freshDecrypted }
-                                                    if (freshDecoded != rawContent) {
+                                                    if (freshDecoded != rawContent && !freshDecoded.startsWith("PQC1:")) {
                                                         runOnUiThread {
                                                             val updatedPreview = if (freshDecoded.length > 35) freshDecoded.substring(0, 32) + "..." else freshDecoded
                                                             val updatedInfo = ChatPreviewInfo(
@@ -211,14 +240,15 @@ class ChatsActivity : BaseActivity() {
                                                         }
                                                     }
                                                 }, onError = {})
+                                            } else {
+                                                previewContent = if (decoded.length > 35) decoded.substring(0, 32) + "..." else decoded
                                             }
-                                            previewContent = if (decoded.length > 35) decoded.substring(0, 32) + "..." else decoded
                                         } else if (lastMsg.type == "image" || lastMsg.type == "steg") {
-                                            previewContent = "📷 Photo"
+                                            previewContent = "Photo"
                                         } else if (lastMsg.type == "voice") {
-                                            previewContent = "🎙️ Voice note"
+                                            previewContent = "Voice note"
                                         } else if (lastMsg.type == "doc") {
-                                            previewContent = "📄 Document"
+                                            previewContent = "Document"
                                         }
 
                                         val info = ChatPreviewInfo(
@@ -395,19 +425,57 @@ class ChatsActivity : BaseActivity() {
         }
     }
 
+    private fun deleteDirectChat(user: User) {
+        val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val targetUid = user.uid ?: return
+        val db = FirebaseDatabase.getInstance()
+        val channelName = if (myUid < targetUid) "${myUid}_$targetUid" else "${targetUid}_${myUid}"
+
+        listenersMap.remove(targetUid)?.let {
+            db.getReference("users").child(targetUid).removeEventListener(it)
+        }
+        messageListenersMap.remove(targetUid)?.let {
+            db.getReference("direct_messages").child(channelName).removeEventListener(it)
+        }
+
+        allChatsList.removeAll { it.uid == targetUid }
+        chatAdapter.removePreview(targetUid)
+        applyFilter()
+        getSharedPreferences("PsiRaCache_$targetUid", android.content.Context.MODE_PRIVATE).edit().clear().apply()
+
+        db.getReference("user_direct_chats").child(myUid).child(targetUid).removeValue()
+            .addOnSuccessListener {
+                db.getReference("direct_messages").child(channelName).removeValue()
+                    .addOnSuccessListener {
+                        Toast.makeText(this, "Secure link & messages wiped.", Toast.LENGTH_SHORT).show()
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(this, "Chat removed, but message wipe failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Failed to delete chat: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
     private fun applyFilter() {
         chatList.clear()
-        when (activeFilter) {
-            "UNREAD" -> {
-                chatList.addAll(allChatsList.filter { (chatAdapter.getPreview(it.uid)?.unreadCount ?: 0) > 0 })
-            }
-            "DIRECT" -> {
-                chatList.addAll(allChatsList.filter { chatAdapter.getTimestamp(it.uid) > 0 })
-            }
-            else -> {
-                chatList.addAll(allChatsList)
-            }
+        val base = when (activeFilter) {
+            "UNREAD" -> allChatsList.filter { (chatAdapter.getPreview(it.uid)?.unreadCount ?: 0) > 0 }
+            "DIRECT" -> allChatsList.filter { chatAdapter.getTimestamp(it.uid) > 0 }
+            else -> allChatsList
         }
+        val filtered = if (searchQuery.isNotEmpty()) {
+            val sharedPrefNick = getSharedPreferences("PsiRaNicknames", android.content.Context.MODE_PRIVATE)
+            base.filter { user ->
+                val name = (sharedPrefNick.getString(user.uid, null) ?: user.name ?: "")
+                val idStr = user.agentId ?: ""
+                name.contains(searchQuery, ignoreCase = true) || idStr.contains(searchQuery, ignoreCase = true)
+            }
+        } else {
+            base
+        }
+        chatList.addAll(filtered)
         chatList.sortByDescending { chatAdapter.getTimestamp(it.uid) }
         chatAdapter.notifyDataSetChanged()
     }

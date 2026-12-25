@@ -21,7 +21,10 @@ data class ChatPreviewInfo(
     val lastStatus: String = "sent"
 )
 
-class DirectChatAdapter(private val chatList: MutableList<User>) : RecyclerView.Adapter<DirectChatAdapter.DirectChatViewHolder>() {
+class DirectChatAdapter(
+    private val chatList: MutableList<User>,
+    private val onDeleteChat: ((User) -> Unit)? = null
+) : RecyclerView.Adapter<DirectChatAdapter.DirectChatViewHolder>() {
 
     private val previewMap = HashMap<String, ChatPreviewInfo>()
 
@@ -31,6 +34,9 @@ class DirectChatAdapter(private val chatList: MutableList<User>) : RecyclerView.
         val tvTime: TextView = itemView.findViewById(R.id.tvChatTime)
         val tvLastMessage: TextView = itemView.findViewById(R.id.tvLastMessage)
         val tvUnreadBadge: TextView = itemView.findViewById(R.id.tvUnreadBadge)
+        val tvAvatarInitial: TextView = itemView.findViewById(R.id.tvAvatarInitial)
+        val avatarRing: View = itemView.findViewById(R.id.avatarRing)
+        val tvPreviewTick: TextView = itemView.findViewById(R.id.tvPreviewTick)
     }
 
     fun updatePreview(targetUid: String, info: ChatPreviewInfo) {
@@ -49,6 +55,10 @@ class DirectChatAdapter(private val chatList: MutableList<User>) : RecyclerView.
         return previewMap[targetUid]
     }
 
+    fun removePreview(targetUid: String) {
+        previewMap.remove(targetUid)
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DirectChatViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_direct_chat, parent, false)
         return DirectChatViewHolder(view)
@@ -61,36 +71,56 @@ class DirectChatAdapter(private val chatList: MutableList<User>) : RecyclerView.
         val sharedPrefNick = context.getSharedPreferences("PsiRaNicknames", Context.MODE_PRIVATE)
         val personalNickname = sharedPrefNick.getString(user.uid, null)
 
-        holder.tvName.text = personalNickname ?: user.name ?: "Unknown Agent"
+        val displayName = personalNickname ?: user.name ?: "Unknown Agent"
+        holder.tvName.text = displayName
+        holder.tvAvatarInitial.text = displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "A"
         
         val presenceDot = holder.itemView.findViewById<View>(R.id.presenceDot)
         if (user.online) {
             presenceDot.setBackgroundResource(R.drawable.presence_online)
+            holder.avatarRing.setBackgroundResource(R.drawable.bg_avatar_ring_online)
         } else {
             presenceDot.setBackgroundResource(R.drawable.presence_offline)
+            holder.avatarRing.setBackgroundResource(R.drawable.bg_avatar_ring_offline)
         }
 
-        // WhatsApp-style Chat Preview & Received Count Badge
+        // WhatsApp-style Chat Preview, Fixed Ticks & Unread Badge
         val preview = previewMap[user.uid]
         if (preview != null && preview.timestamp > 0) {
             holder.tvTime.visibility = View.VISIBLE
             holder.tvTime.text = formatPreviewTime(preview.timestamp)
 
             val snippet = when (preview.lastMessageType) {
-                "image" -> "📷 Photo"
-                "voice" -> "🎤 Voice Note"
-                "steg" -> "🕵️ Hidden Image"
-                "doc" -> "📁 Document"
+                "image" -> "Photo"
+                "voice" -> "Voice note"
+                "steg" -> "Hidden image"
+                "doc" -> "Document"
                 else -> {
-                    if (preview.lastMessage.isNotEmpty()) preview.lastMessage else "Encrypted Signal"
+                    val clean = preview.lastMessage.trim()
+                    if (clean.isNotEmpty() && !clean.equals("null", ignoreCase = true)) clean else "Encrypted message"
                 }
             }
 
             if (preview.isLastFromMe) {
-                val tick = if (preview.lastStatus == "read") "✓✓ " else "✓ "
-                holder.tvLastMessage.text = "$tick$snippet"
+                holder.tvPreviewTick.visibility = View.VISIBLE
+                when (preview.lastStatus) {
+                    "read" -> {
+                        holder.tvPreviewTick.text = "✓✓"
+                        holder.tvPreviewTick.setTextColor(Color.parseColor("#34B7F1"))
+                    }
+                    "delivered" -> {
+                        holder.tvPreviewTick.text = "✓✓"
+                        holder.tvPreviewTick.setTextColor(Color.parseColor("#8E8E93"))
+                    }
+                    else -> {
+                        holder.tvPreviewTick.text = "✓"
+                        holder.tvPreviewTick.setTextColor(Color.parseColor("#8E8E93"))
+                    }
+                }
+                holder.tvLastMessage.text = snippet
                 holder.tvLastMessage.setTextColor(Color.parseColor("#9E9E9E"))
             } else {
+                holder.tvPreviewTick.visibility = View.GONE
                 holder.tvLastMessage.text = snippet
                 if (preview.unreadCount > 0) {
                     holder.tvLastMessage.setTextColor(Color.parseColor("#FFFFFF"))
@@ -109,15 +139,15 @@ class DirectChatAdapter(private val chatList: MutableList<User>) : RecyclerView.
                 holder.tvTime.setTextColor(Color.parseColor("#888888"))
             }
 
-            // Agent ID & Received Messages summary
-            if (preview.totalReceived > 0) {
-                holder.tvId.text = "ID: #${user.agentId} • ${preview.totalReceived} received"
+            holder.tvId.text = if (preview.totalReceived > 0) {
+                "ID: #${user.agentId} • ${preview.totalReceived} received"
             } else {
-                holder.tvId.text = "ID: #${user.agentId}"
+                "ID: #${user.agentId}"
             }
         } else {
+            holder.tvPreviewTick.visibility = View.GONE
             holder.tvTime.visibility = View.GONE
-            holder.tvLastMessage.text = "No messages yet • Tap to chat"
+            holder.tvLastMessage.text = "No messages yet"
             holder.tvLastMessage.setTextColor(Color.parseColor("#666666"))
             holder.tvUnreadBadge.visibility = View.GONE
             holder.tvId.text = "ID: #${user.agentId}"
@@ -151,7 +181,12 @@ class DirectChatAdapter(private val chatList: MutableList<User>) : RecyclerView.
                             val newNick = input.text.toString().trim()
                             if (newNick.isNotEmpty()) {
                                 sharedPrefNick.edit().putString(user.uid, newNick).apply()
-                                notifyItemChanged(position)
+                                val currentPos = holder.bindingAdapterPosition
+                                if (currentPos != RecyclerView.NO_POSITION) {
+                                    notifyItemChanged(currentPos)
+                                } else {
+                                    notifyDataSetChanged()
+                                }
                             }
                         }
                     }
@@ -159,14 +194,26 @@ class DirectChatAdapter(private val chatList: MutableList<User>) : RecyclerView.
                         PsiRaDialogs.showDeleteSheet(
                             context,
                             "SEVER CONNECTION?",
-                            "This will permanently wipe your secure link with ${personalNickname ?: user.name}.",
+                            "This will permanently wipe your secure link and message history with ${personalNickname ?: user.name}.",
                             "WIPE LINK"
                         ) {
-                            val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                            if (myUid != null && user.uid != null) {
-                                com.google.firebase.database.FirebaseDatabase.getInstance()
-                                    .getReference("user_direct_chats")
-                                    .child(myUid).child(user.uid).removeValue()
+                            if (onDeleteChat != null) {
+                                onDeleteChat.invoke(user)
+                            } else {
+                                val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                                val targetUid = user.uid
+                                if (myUid != null && targetUid != null) {
+                                    val db = com.google.firebase.database.FirebaseDatabase.getInstance()
+                                    val channelName = if (myUid < targetUid) "${myUid}_$targetUid" else "${targetUid}_${myUid}"
+                                    db.getReference("user_direct_chats").child(myUid).child(targetUid).removeValue()
+                                    db.getReference("direct_messages").child(channelName).removeValue()
+                                    previewMap.remove(targetUid)
+                                    val idx = chatList.indexOfFirst { it.uid == targetUid }
+                                    if (idx != -1) {
+                                        chatList.removeAt(idx)
+                                        notifyItemRemoved(idx)
+                                    }
+                                }
                             }
                         }
                     }

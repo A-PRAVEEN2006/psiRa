@@ -4,27 +4,43 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:padding="12dp"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="12dp"
     android:layout_marginBottom="4dp"
-    android:background="#111111"
+    android:background="?android:attr/selectableItemBackground"
     android:gravity="center_vertical">
-    
+
+    <!-- Circular Monogram Avatar with Glowing Status Ring -->
     <FrameLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="12dp">
-        <ImageView
-            android:id="@+id/imgAvatar"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:layout_marginEnd="14dp">
+
+        <FrameLayout
+            android:id="@+id/avatarRing"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:src="@drawable/ic_chat"
-            app:tint="?attr/colorAccent"/>
-        
+            android:layout_gravity="center"
+            android:background="@drawable/bg_avatar_ring_offline">
+
+            <TextView
+                android:id="@+id/tvAvatarInitial"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="A"
+                android:textColor="?attr/colorAccent"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
         <View
             android:id="@+id/presenceDot"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
             android:layout_gravity="bottom|end"
+            android:layout_marginEnd="1dp"
+            android:layout_marginBottom="1dp"
             android:background="@drawable/presence_offline" />
     </FrameLayout>
 
@@ -48,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:text="Agent Name"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp"
+                android:textSize="15.5sp"
                 android:textStyle="bold"
                 android:singleLine="true"
                 android:ellipsize="end" />
@@ -60,16 +76,36 @@
                 android:layout_marginStart="8dp"
                 android:text=""
                 android:textColor="#888888"
-                android:textSize="12sp" />
+                android:textSize="11.5sp" />
         </LinearLayout>
 
-        <!-- Line 2: Last Message Snippet + Unread Counter Badge -->
+        <!-- Line 2: Agent ID -->
+        <TextView
+            android:id="@+id/tvChatId"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:text="ID: #12345"
+            android:textColor="#6B7280"
+            android:textSize="11sp" />
+
+        <!-- Line 3: Tick + Last Message Snippet + Unread Counter Badge -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="3dp"
             android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvPreviewTick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="✓"
+                android:textColor="#8E8E93"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvLastMessage"
@@ -82,7 +118,6 @@
                 android:singleLine="true"
                 android:ellipsize="end" />
 
-            <!-- WhatsApp style unread badge -->
             <TextView
                 android:id="@+id/tvUnreadBadge"
                 android:layout_width="wrap_content"
@@ -102,16 +137,6 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
-
-        <!-- Line 3: Agent ID & Total Messages Received -->
-        <TextView
-            android:id="@+id/tvChatId"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="ID: #12345"
-            android:textColor="#666666"
-            android:textSize="11sp" />
 
     </LinearLayout>
 </LinearLayout>

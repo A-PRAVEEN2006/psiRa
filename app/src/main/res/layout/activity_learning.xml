@@ -63,26 +63,88 @@
             android:background="@drawable/bg_rounded_input"
             android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="LIVE TRANSLATOR"
-                android:textColor="#7B61FF"
-                android:textSize="11sp"
-                android:letterSpacing="0.2"
-                android:layout_marginBottom="8dp"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tvTranslatorModeLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="ENGLISH → PSIRA"
+                    android:textColor="#00E5FF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.14" />
+
+                <TextView
+                    android:id="@+id/btnSwapTranslatorMode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⇄ SWAP"
+                    android:textColor="#A78BFA"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:background="@drawable/bg_filter_chip_inactive"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
 
             <EditText
                 android:id="@+id/etTranslatorInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Type English here..."
+                android:hint="Type or paste English here..."
                 android:textColorHint="#555555"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp"
                 android:background="@null"
-                android:inputType="text"
+                android:inputType="textMultiLine"
+                android:maxLines="4"
                 android:padding="4dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:layout_marginTop="8dp">
+
+                <TextView
+                    android:id="@+id/btnPasteTranslator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PASTE"
+                    android:textColor="#00E5FF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp"
+                    android:background="@drawable/bg_filter_chip_inactive"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/btnClearTranslator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="CLEAR"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp"
+                    android:background="@drawable/bg_filter_chip_inactive"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
@@ -91,23 +153,47 @@
                 android:layout_marginTop="10dp"
                 android:layout_marginBottom="10dp"/>
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="CIPHER OUTPUT"
-                android:textColor="#444488"
-                android:textSize="11sp"
-                android:letterSpacing="0.2"
-                android:layout_marginBottom="8dp"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tvOutputLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="PSIRA OUTPUT"
+                    android:textColor="#6B7280"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.14" />
+
+                <TextView
+                    android:id="@+id/btnCopyTranslator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="COPY"
+                    android:textColor="#00E5FF"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp"
+                    android:background="@drawable/bg_filter_chip_active"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvTranslatorOutput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="⍙⍢⍣⍤⍥⍦⍧⍨⍩..."
-                android:textColor="#7B61FF"
+                android:textColor="#A78BFA"
                 android:textSize="18sp"
-                android:letterSpacing="0.05"/>
+                android:letterSpacing="0.05"
+                android:textIsSelectable="true" />
         </LinearLayout>
 
         <!-- Alphabet Grid Label -->

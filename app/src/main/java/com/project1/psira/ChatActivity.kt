@@ -103,11 +103,11 @@ class ChatActivity : BaseActivity() {
         val btnSettings = findViewById<ImageButton>(R.id.btnSettings)
         val secureStatusText = findViewById<TextView>(R.id.secureStatusText)
         val btnVoiceCall = findViewById<ImageButton>(R.id.btnVoiceCall)
+        val layoutCommsCapsule = findViewById<android.view.View>(R.id.layoutCommsCapsule)
         
-        // Hide voice call from public nodes
-        if (btnVoiceCall != null) {
-            btnVoiceCall.visibility = android.view.View.GONE
-        }
+        // Hide voice/video/FaceFeed capsule from public nodes
+        btnVoiceCall?.visibility = android.view.View.GONE
+        layoutCommsCapsule?.visibility = android.view.View.GONE
 
         // 1. Setup RecyclerView
         val layoutManager = LinearLayoutManager(this)
@@ -171,7 +171,11 @@ class ChatActivity : BaseActivity() {
                 "ERADICATE"
             ) {
                 db.removeValue().addOnSuccessListener {
+                    messageList.clear()
+                    messageAdapter.notifyDataSetChanged()
                     Toast.makeText(this, "Vault Purged.", Toast.LENGTH_SHORT).show()
+                }.addOnFailureListener { e ->
+                    Toast.makeText(this, "Purge failed: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -208,15 +212,25 @@ class ChatActivity : BaseActivity() {
 
 
 
-        var isCipherMode = false
+        var isCipherMode = sharedPref.getBoolean("PSIRA_LANGUAGE_MODE", false)
+        messageAdapter.displayInPsiRa = isCipherMode
         val orbView = findViewById<android.widget.ImageView>(R.id.btnCipherOrb)
-        orbView.setOnClickListener {
-            isCipherMode = !isCipherMode
+        fun updateCipherOrbUI() {
             if (isCipherMode) {
                 orbView.setColorFilter(android.graphics.Color.parseColor("#FF3B30"))
-                Toast.makeText(this, "⚠ PsiRa Mode: New words will be encoded", Toast.LENGTH_SHORT).show()
             } else {
                 orbView.clearColorFilter()
+            }
+        }
+        updateCipherOrbUI()
+        orbView.setOnClickListener {
+            isCipherMode = !isCipherMode
+            sharedPref.edit().putBoolean("PSIRA_LANGUAGE_MODE", isCipherMode).apply()
+            updateCipherOrbUI()
+            messageAdapter.displayInPsiRa = isCipherMode
+            if (isCipherMode) {
+                Toast.makeText(this, "⚠ PsiRa Mode: Messages & new words in PsiRa", Toast.LENGTH_SHORT).show()
+            } else {
                 Toast.makeText(this, "✓ English Mode", Toast.LENGTH_SHORT).show()
             }
         }
@@ -319,7 +333,11 @@ class ChatActivity : BaseActivity() {
                 "INITIATE PURGE"
             ) {
                 db.removeValue().addOnSuccessListener {
+                    messageList.clear()
+                    messageAdapter.notifyDataSetChanged()
                     Toast.makeText(this, "Vault Wiped Clean", Toast.LENGTH_SHORT).show()
+                }.addOnFailureListener { e ->
+                    Toast.makeText(this, "Wipe failed: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }
             true

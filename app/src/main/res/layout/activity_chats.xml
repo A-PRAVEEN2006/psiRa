@@ -5,34 +5,60 @@
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground">
 
-    <!-- Top Header Bar -->
+    <!-- Top Header Bar (Secure Terminal Layout, preserving theme colors) -->
     <RelativeLayout
         android:id="@+id/layoutChatsHeader"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="62dp"
         android:paddingHorizontal="16dp"
         android:layout_alignParentTop="true"
         android:background="#0A0A0A"
         android:elevation="4dp">
 
+        <ImageView
+            android:id="@+id/ivHeaderShield"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_centerVertical="true"
+            android:src="@drawable/ic_nav_shield_thin"
+            app:tint="?attr/colorAccent"
+            android:contentDescription="@null" />
+
         <TextView
             android:id="@+id/tvChatsHeader"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_toEndOf="@id/ivHeaderShield"
+            android:layout_marginStart="10dp"
             android:layout_centerVertical="true"
             android:text="Secure Terminal"
             android:textColor="?attr/colorAccent"
-            android:textSize="22sp"
+            android:textSize="21sp"
             android:textStyle="bold"
-            android:letterSpacing="0.03" />
+            android:letterSpacing="0.02" />
+
+        <ImageView
+            android:id="@+id/btnSearchChats"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_toStartOf="@id/btnCallHistory"
+            android:layout_marginEnd="6dp"
+            android:layout_centerVertical="true"
+            android:src="@drawable/ic_nav_search_thin"
+            app:tint="#94A3B8"
+            android:padding="8dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Search Chats" />
 
         <ImageView
             android:id="@+id/btnCallHistory"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:src="@drawable/ic_vec_call"
+            android:src="@drawable/ic_nav_call_thin"
             app:tint="?attr/colorAccent"
             android:padding="8dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
@@ -41,7 +67,7 @@
             android:contentDescription="Call Logs" />
     </RelativeLayout>
 
-    <!-- Sub-Header: Tactical Telemetry & Quick Filters -->
+    <!-- Sub-Header: Inline Search + Quick Filter Chips -->
     <LinearLayout
         android:id="@+id/layoutTerminalSubHeader"
         android:layout_width="match_parent"
@@ -53,51 +79,43 @@
         android:paddingTop="8dp"
         android:paddingBottom="10dp">
 
-        <!-- Telemetry Status Bar -->
-        <LinearLayout
+        <!-- Collapsible Inline Search Field -->
+        <EditText
+            android:id="@+id/etSearchChats"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <View
-                android:layout_width="7dp"
-                android:layout_height="7dp"
-                android:background="@drawable/bg_circle_green" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:letterSpacing="0.08"
-                android:text="ENCLAVE: SECURE • NODES: ONLINE • AES-256 E2EE"
-                android:textColor="#00E5FF"
-                android:textSize="10sp"
-                android:fontFamily="monospace" />
-        </LinearLayout>
+            android:layout_height="38dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_rounded_input"
+            android:hint="Search agents or ID..."
+            android:textColor="#FFFFFF"
+            android:textColorHint="#6B7280"
+            android:textSize="13sp"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:visibility="gone" />
 
         <!-- Quick Filter Chips -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/chipAll"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="30dp"
                     android:background="@drawable/bg_filter_chip_active"
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
-                    android:text="ALL CHATS"
+                    android:text="All Chats"
                     android:textColor="#00E5FF"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:clickable="true"
                     android:focusable="true" />
@@ -105,14 +123,14 @@
                 <TextView
                     android:id="@+id/chipUnread"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="30dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_filter_chip_inactive"
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
-                    android:text="UNREAD ONLY"
-                    android:textColor="#888888"
-                    android:textSize="11sp"
+                    android:text="Unread Only"
+                    android:textColor="#9CA3AF"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:clickable="true"
                     android:focusable="true" />
@@ -120,14 +138,14 @@
                 <TextView
                     android:id="@+id/chipDirect"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="30dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_filter_chip_inactive"
                     android:gravity="center"
                     android:paddingHorizontal="14dp"
-                    android:text="ACTIVE DIRECT"
-                    android:textColor="#888888"
-                    android:textSize="11sp"
+                    android:text="Active Direct"
+                    android:textColor="#9CA3AF"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:clickable="true"
                     android:focusable="true" />

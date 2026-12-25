@@ -1,7 +1,11 @@
 package com.project1.psira
 
 import android.Manifest
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,17 +16,24 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
+import org.webrtc.SurfaceViewRenderer
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.*
@@ -48,6 +59,29 @@ class DirectChatActivity : BaseActivity() {
 
     private var presenceRef: DatabaseReference? = null
     private var targetPresenceListener: ValueEventListener? = null
+
+    // --- FACEFEED (NO VOICE VIDEO CALL) & EXPANDING COMMS CAPSULE ---
+    private var nvvcManager: NoVoiceVideoManager? = null
+    private var btnFaceFeed: ImageButton? = null
+    private var btnCommsHub: ImageButton? = null
+    private var isCommsExpanded = false
+    private var cardNvvcFloating: View? = null
+    private var screenOffReceiver: BroadcastReceiver? = null
+
+    private val nvvcCameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) {
+            if (isScreenUnlocked()) {
+                nvvcManager?.setLocalEnabled(true)
+            } else {
+                resetNvvcSwitchOff()
+            }
+        } else {
+            Toast.makeText(this, "Camera permission required for FaceFeed", Toast.LENGTH_SHORT).show()
+            resetNvvcSwitchOff()
+        }
+    }
 
     private val decryptedCache = HashMap<String, String>()
     private val rawContentMap = HashMap<String, String>()
@@ -99,7 +133,8 @@ class DirectChatActivity : BaseActivity() {
         val secureStatusText = findViewById<TextView>(R.id.secureStatusText)
         val tvTypingIndicator = findViewById<TextView>(R.id.tvTypingIndicator)
 
-        findViewById<View>(R.id.chatBg).setBackgroundColor(android.graphics.Color.parseColor("#1A1A2E"))
+        findViewById<View>(R.id.chatBg).setBackgroundColor(android.graphics.Color.parseColor("#0D1117"))
+        findViewById<View>(R.id.bottomInputBar).setBackgroundColor(android.graphics.Color.parseColor("#0D1117"))
         findViewById<ImageButton>(R.id.btnSettings).visibility = View.GONE
 
         val btnAttachMedia = findViewById<ImageButton>(R.id.btnAttachMedia)
@@ -130,16 +165,25 @@ class DirectChatActivity : BaseActivity() {
         secureStatusText.text = "🔒 DIRECT LINK: $displayName"
         secureStatusText.setTextColor(android.graphics.Color.parseColor("#7B61FF"))
 
-        var isCipherMode = false
+        val sharedPref = getSharedPreferences("PsiRaPrefs", android.content.Context.MODE_PRIVATE)
+        var isCipherMode = sharedPref.getBoolean("PSIRA_LANGUAGE_MODE", false)
         val orbView = findViewById<ImageView>(R.id.btnCipherOrb)
-        orbView.setOnClickListener {
-            isCipherMode = !isCipherMode
+        fun updateCipherOrbUI() {
             if (isCipherMode) {
                 orbView.setColorFilter(android.graphics.Color.parseColor("#FF3B30"))
-                Toast.makeText(this, "⚠ PsiRa Mode: New words will be encoded", Toast.LENGTH_SHORT).show()
             } else {
                 orbView.clearColorFilter()
-                Toast.makeText(this, "✓ English Mode", Toast.LENGTH_SHORT).show()
+            }
+        }
+        updateCipherOrbUI()
+        orbView.setOnClickListener {
+            isCipherMode = !isCipherMode
+            sharedPref.edit().putBoolean("PSIRA_LANGUAGE_MODE", isCipherMode).apply()
+            updateCipherOrbUI()
+            if (isCipherMode) {
+                Toast.makeText(this, "PsiRa Mode: Only new messages encode • Tap any message to toggle", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "English Mode", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -149,6 +193,15 @@ class DirectChatActivity : BaseActivity() {
 
         messageList = ArrayList()
         messageAdapter = MessageAdapter(messageList, alreadyDecrypted = true)
+        // Do NOT force entire conversation into PsiRa mode — tap any single message to toggle it
+        messageAdapter.displayInPsiRa = false
+        messageAdapter.onMessageDeleted = { deleted ->
+            deleted.id?.let { id ->
+                rawContentMap.remove(id)
+                decryptedCache.remove(id)
+            }
+            saveLocalCache()
+        }
         recyclerView.adapter = messageAdapter
 
         // Swipe-to-reply gesture & quoted navigation
@@ -221,11 +274,20 @@ class DirectChatActivity : BaseActivity() {
         }
 
         findViewById<ImageButton>(R.id.btnVoiceCall).setOnClickListener {
+            toggleCommsCapsule(forceCollapse = true)
+            nvvcManager?.disconnect(clearToggle = true)
+            resetNvvcSwitchOff()
             startOutgoingCall("voice")
         }
         findViewById<ImageButton>(R.id.btnVideoCall).setOnClickListener {
+            toggleCommsCapsule(forceCollapse = true)
+            nvvcManager?.disconnect(clearToggle = true)
+            resetNvvcSwitchOff()
             startOutgoingCall("video")
         }
+
+        // --- FACEFEED & EXPANDING COMMS CAPSULE SETUP (Direct 1:1 Chat Only) ---
+        setupNoVoiceVideoCall(myUid, targetUid!!, displayName)
 
         val channelName = if (myUid < targetUid!!) "${myUid}_$targetUid" else "${targetUid}_${myUid}"
 
@@ -286,8 +348,15 @@ class DirectChatActivity : BaseActivity() {
                 "This will permanently obliterate all messages in this link. The signal cannot be recovered.",
                 "SHRED"
             ) {
+                messageList.clear()
+                decryptedCache.clear()
+                rawContentMap.clear()
+                messageAdapter.notifyDataSetChanged()
+                getSharedPreferences("PsiRaCache_$targetUid", android.content.Context.MODE_PRIVATE).edit().clear().apply()
                 db.removeValue().addOnSuccessListener {
                     Toast.makeText(this, "Channel Eradicated.", Toast.LENGTH_SHORT).show()
+                }.addOnFailureListener { e ->
+                    Toast.makeText(this, "Local wiped; server wipe failed: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -332,14 +401,14 @@ class DirectChatActivity : BaseActivity() {
                     }
 
                     val cached = decryptedCache[msgKey]
-                    val decryptedContent = if (cached != null) {
+                    val decryptedContent = if (cached != null && !looksLikeCiphertext(cached)) {
                         cached
                     } else {
                         val dec = ECDHKeyManager.decryptFromContact(
                             this@DirectChatActivity, targetUid!!, rawContent
                         )
                         val decoded = try { PsiRaConverter.decodeAny(dec) } catch (e: Exception) { dec }
-                        if (decoded != rawContent) {
+                        if (!looksLikeCiphertext(decoded) && decoded != rawContent) {
                             decryptedCache[msgKey] = decoded
                         }
                         decoded
@@ -621,20 +690,79 @@ class DirectChatActivity : BaseActivity() {
         FirebaseDatabase.getInstance().getReference("user_direct_chats").child(targetUid!!).child(myUid).setValue(true)
     }
 
+    private fun looksLikeCiphertext(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.length < 28 || trimmed.contains(' ') || trimmed.contains('\n')) return false
+        if (trimmed.startsWith("data:")) return false
+        return trimmed.matches(Regex("^[A-Za-z0-9+/=]+$"))
+    }
+
     private fun saveLocalCache() {
         val sharedPref = getSharedPreferences("PsiRaCache_$targetUid", android.content.Context.MODE_PRIVATE)
-        val sb = StringBuilder()
-        val limit = if (messageList.size > 80) messageList.size - 80 else 0
-        for (i in limit until messageList.size) {
-            val m = messageList[i]
-            sb.append("${m.id ?: ""}|${m.sender ?: ""}|${m.content ?: ""}|${m.isBurnable}|${m.type ?: "text"}")
-            if (i < messageList.size - 1) sb.append("[MSG_SEP]")
+        val arr = org.json.JSONArray()
+        for (m in messageList) {
+            val obj = org.json.JSONObject().apply {
+                put("id", m.id ?: "")
+                put("sender", m.sender ?: "")
+                put("content", m.content ?: "")
+                put("isBurnable", m.isBurnable)
+                put("type", m.type ?: "text")
+                put("timestamp", m.timestamp)
+                put("status", m.status ?: "sent")
+                put("replyToId", m.replyToId ?: org.json.JSONObject.NULL)
+                put("replyToSender", m.replyToSender ?: org.json.JSONObject.NULL)
+                put("replyToText", m.replyToText ?: org.json.JSONObject.NULL)
+            }
+            arr.put(obj)
         }
-        sharedPref.edit().putString("history", sb.toString()).apply()
+        sharedPref.edit().putString("history_json", arr.toString()).apply()
     }
 
     private fun loadLocalCache() {
         val sharedPref = getSharedPreferences("PsiRaCache_$targetUid", android.content.Context.MODE_PRIVATE)
+        val jsonRaw = sharedPref.getString("history_json", null)
+        if (!jsonRaw.isNullOrBlank()) {
+            try {
+                val arr = org.json.JSONArray(jsonRaw)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id", "").ifEmpty { null }
+                    val sender = obj.optString("sender", "")
+                    val rawContent = obj.optString("content", "")
+                    val type = obj.optString("type", "text")
+                    val content = if (type == "text" && looksLikeCiphertext(rawContent)) {
+                        val dec = ECDHKeyManager.decryptFromContact(this, targetUid!!, rawContent)
+                        try { PsiRaConverter.decodeAny(dec) } catch (_: Exception) { dec }
+                    } else {
+                        rawContent
+                    }
+                    if (!id.isNullOrEmpty() && !looksLikeCiphertext(content)) {
+                        decryptedCache[id] = content
+                    }
+                    messageList.add(
+                        Message(
+                            id = id,
+                            sender = sender,
+                            content = content,
+                            isBurnable = obj.optBoolean("isBurnable", false),
+                            type = type,
+                            timestamp = obj.optLong("timestamp", 0L),
+                            status = obj.optString("status", "sent"),
+                            replyToId = optCleanString(obj, "replyToId"),
+                            replyToSender = optCleanString(obj, "replyToSender"),
+                            replyToText = optCleanString(obj, "replyToText")
+                        )
+                    )
+                }
+                if (messageList.isNotEmpty()) {
+                    messageAdapter.notifyDataSetChanged()
+                    recyclerView.scrollToPosition(messageList.size - 1)
+                }
+                return
+            } catch (_: Exception) {}
+        }
+
+        // Legacy migration from pipe-delimited format
         val raw = sharedPref.getString("history", "") ?: ""
         if (raw.isNotEmpty()) {
             val items = raw.split("[MSG_SEP]")
@@ -646,6 +774,9 @@ class DirectChatActivity : BaseActivity() {
                     val rawContent = f[2]
                     val dec = ECDHKeyManager.decryptFromContact(this, targetUid!!, rawContent)
                     val decoded = try { PsiRaConverter.decodeAny(dec) } catch (e: Exception) { dec }
+                    if (!id.isNullOrEmpty() && !looksLikeCiphertext(decoded)) {
+                        decryptedCache[id] = decoded
+                    }
                     messageList.add(Message(id, sender, decoded, f[3] == "true", f[4]))
                 } else if (f.size >= 4) {
                     val rawContent = f[1]
@@ -654,8 +785,11 @@ class DirectChatActivity : BaseActivity() {
                     messageList.add(Message(null, f[0], decoded, f[2] == "true", f[3]))
                 }
             }
-            messageAdapter.notifyDataSetChanged()
-            recyclerView.scrollToPosition(messageList.size - 1)
+            if (messageList.isNotEmpty()) {
+                saveLocalCache()
+                messageAdapter.notifyDataSetChanged()
+                recyclerView.scrollToPosition(messageList.size - 1)
+            }
         }
     }
 
@@ -670,11 +804,17 @@ class DirectChatActivity : BaseActivity() {
             val channelName = if (myUid < it) "${myUid}_$it" else "${it}_${myUid}"
             FirebaseDatabase.getInstance().getReference("presence/$channelName/$myUid/online").setValue(true)
         }
+        if (!isScreenUnlocked()) {
+            nvvcManager?.disconnect(clearToggle = true)
+            resetNvvcSwitchOff()
+        }
     }
 
     override fun onPause() {
         super.onPause()
         NotificationHelper.setActiveChat(null)
+        nvvcManager?.disconnect(clearToggle = true)
+        resetNvvcSwitchOff()
     }
 
     override fun onStop() {
@@ -682,6 +822,8 @@ class DirectChatActivity : BaseActivity() {
         if (isRecording) {
             stopRecording(false)
         }
+        nvvcManager?.disconnect(clearToggle = true)
+        resetNvvcSwitchOff()
         targetUid?.let {
             val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return@let
             val channelName = if (myUid < it) "${myUid}_$it" else "${it}_${myUid}"
@@ -692,6 +834,12 @@ class DirectChatActivity : BaseActivity() {
     override fun onDestroy() {
         super.onDestroy()
         NotificationHelper.setActiveChat(null)
+        screenOffReceiver?.let {
+            try { unregisterReceiver(it) } catch (_: Exception) {}
+        }
+        screenOffReceiver = null
+        nvvcManager?.destroy()
+        nvvcManager = null
         targetUid?.let {
             val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return@let
             val channelName = if (myUid < it) "${myUid}_$it" else "${it}_${myUid}"
@@ -699,6 +847,236 @@ class DirectChatActivity : BaseActivity() {
             pRef.child(myUid).child("online").setValue(false)
             pRef.child(myUid).child("typing").setValue(false)
             targetPresenceListener?.let { l -> pRef.child(it).removeEventListener(l) }
+        }
+    }
+
+    private fun isScreenUnlocked(): Boolean {
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager ?: return true
+        return !km.isKeyguardLocked
+    }
+
+    private fun optCleanString(obj: org.json.JSONObject, key: String): String? {
+        if (!obj.has(key) || obj.isNull(key)) return null
+        val value = obj.optString(key, "").trim()
+        return if (value.isEmpty() || value.equals("null", ignoreCase = true)) null else value
+    }
+
+    private fun resetNvvcSwitchOff() {
+        btnFaceFeed?.setColorFilter(android.graphics.Color.parseColor("#E2E8F0"))
+        findViewById<View>(R.id.btnNvvcFlipCam)?.visibility = View.GONE
+    }
+
+    private fun toggleCommsCapsule(forceCollapse: Boolean = false) {
+        val parent = findViewById<ViewGroup>(R.id.chatBg) ?: return
+        val btnVoice = findViewById<ImageButton>(R.id.btnVoiceCall) ?: return
+        val btnVideo = findViewById<ImageButton>(R.id.btnVideoCall) ?: return
+        val btnFeed = findViewById<ImageButton>(R.id.btnFaceFeed) ?: return
+        val hub = btnCommsHub ?: findViewById<ImageButton>(R.id.btnCommsHub) ?: return
+
+        val nextExpanded = if (forceCollapse) false else !isCommsExpanded
+        if (nextExpanded == isCommsExpanded) return
+        isCommsExpanded = nextExpanded
+
+        val transition = AutoTransition().apply {
+            duration = 260
+            interpolator = OvershootInterpolator(0.9f)
+        }
+        TransitionManager.beginDelayedTransition(parent, transition)
+
+        val targetVis = if (isCommsExpanded) View.VISIBLE else View.GONE
+        btnVoice.visibility = targetVis
+        btnVideo.visibility = targetVis
+        btnFeed.visibility = targetVis
+
+        hub.animate()
+            .rotation(if (isCommsExpanded) 90f else 0f)
+            .setDuration(240)
+            .start()
+        hub.setColorFilter(
+            android.graphics.Color.parseColor(
+                if (isCommsExpanded || (nvvcManager?.isLocalEnabled() == true)) "#00E5FF" else "#94A3B8"
+            )
+        )
+    }
+
+    private fun setupNoVoiceVideoCall(myUid: String, peerUid: String, displayName: String) {
+        val floatingCard = findViewById<View>(R.id.cardNvvcFloating)
+        val feedBtn = findViewById<ImageButton>(R.id.btnFaceFeed)
+        val hubBtn = findViewById<ImageButton>(R.id.btnCommsHub)
+        val remoteRenderer = findViewById<SurfaceViewRenderer>(R.id.nvvcRemoteRenderer)
+        val topScrim = findViewById<View>(R.id.nvvcTopScrim)
+        val layoutInactive = findViewById<View>(R.id.layoutNvvcInactive)
+        val tvInactiveName = findViewById<TextView>(R.id.tvNvvcInactiveName)
+        val tvInactiveStatus = findViewById<TextView>(R.id.tvNvvcInactiveStatus)
+        val ivCamOff = findViewById<View>(R.id.ivNvvcCamOffIcon)
+        val tvName = findViewById<TextView>(R.id.tvNvvcName)
+        val badgeCamOn = findViewById<View>(R.id.badgeNvvcCamOn)
+        val btnFlipCam = findViewById<ImageButton>(R.id.btnNvvcFlipCam)
+
+        // Hidden by default: appears ONLY when FaceFeed is turned ON by either user
+        floatingCard.visibility = View.GONE
+        btnFaceFeed = feedBtn
+        btnCommsHub = hubBtn
+        cardNvvcFloating = floatingCard
+
+        hubBtn.setOnClickListener {
+            toggleCommsCapsule()
+        }
+
+        val shortName = displayName.trim().split(" ").firstOrNull().orEmpty().ifEmpty { "Agent" }
+        tvName.text = shortName
+        tvInactiveName.text = shortName
+        tvInactiveStatus.text = "Video Off"
+
+        nvvcManager = NoVoiceVideoManager(
+            context = this,
+            myUid = myUid,
+            targetUid = peerUid,
+            remoteRenderer = remoteRenderer,
+            listener = object : NoVoiceVideoManager.Listener {
+                override fun onRemoteVideoStateChanged(active: Boolean, statusText: String) {
+                    runOnUiThread {
+                        val localOn = nvvcManager?.isLocalEnabled() == true
+                        val shouldShowWindow = active || localOn
+                        floatingCard.visibility = if (shouldShowWindow) View.VISIBLE else View.GONE
+                        if (active) {
+                            floatingCard.setBackgroundResource(R.drawable.bg_nvvc_glass_card)
+                            remoteRenderer.visibility = View.VISIBLE
+                            topScrim.visibility = View.VISIBLE
+                            tvName.visibility = View.VISIBLE
+                            badgeCamOn.visibility = View.VISIBLE
+                            layoutInactive.visibility = View.GONE
+                            ivCamOff.visibility = View.GONE
+                        } else {
+                            floatingCard.setBackgroundResource(R.drawable.bg_nvvc_glass_inactive)
+                            remoteRenderer.visibility = View.GONE
+                            topScrim.visibility = View.GONE
+                            tvName.visibility = View.GONE
+                            badgeCamOn.visibility = View.GONE
+                            layoutInactive.visibility = View.VISIBLE
+                            ivCamOff.visibility = View.VISIBLE
+                            tvInactiveStatus.text = statusText
+                        }
+                    }
+                }
+
+                override fun onLocalCameraStateChanged(active: Boolean) {
+                    runOnUiThread {
+                        val activeColor = android.graphics.Color.parseColor(if (active) "#00E5FF" else "#E2E8F0")
+                        feedBtn.setColorFilter(activeColor)
+                        hubBtn.setColorFilter(
+                            android.graphics.Color.parseColor(
+                                if (active || isCommsExpanded) "#00E5FF" else "#94A3B8"
+                            )
+                        )
+                        btnFlipCam.visibility = if (active) View.VISIBLE else View.GONE
+                        // Show window when local FaceFeed is turned ON; hide when both local & remote are OFF
+                        if (active) {
+                            floatingCard.visibility = View.VISIBLE
+                        } else if (remoteRenderer.visibility != View.VISIBLE) {
+                            floatingCard.visibility = View.GONE
+                        }
+                    }
+                }
+
+                override fun onError(message: String) {
+                    runOnUiThread {
+                        Toast.makeText(this@DirectChatActivity, message, Toast.LENGTH_SHORT).show()
+                        resetNvvcSwitchOff()
+                    }
+                }
+            }
+        )
+
+        btnFlipCam.setOnClickListener {
+            nvvcManager?.flipCamera()
+        }
+
+        feedBtn.setOnClickListener {
+            val currentlyEnabled = nvvcManager?.isLocalEnabled() == true
+            if (!currentlyEnabled) {
+                if (!isScreenUnlocked()) {
+                    resetNvvcSwitchOff()
+                    return@setOnClickListener
+                }
+                if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    nvvcCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                } else {
+                    nvvcManager?.setLocalEnabled(true)
+                }
+            } else {
+                nvvcManager?.setLocalEnabled(false)
+            }
+        }
+
+        // Draggable floating glass window with smooth snap-to-edge
+        makeFloatingWindowDraggable(floatingCard)
+
+        // Immediately disconnect No Voice Video Call when user locks the screen
+        screenOffReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                    nvvcManager?.disconnect(clearToggle = true)
+                    resetNvvcSwitchOff()
+                }
+            }
+        }
+        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun makeFloatingWindowDraggable(view: View) {
+        var dX = 0f
+        var dY = 0f
+        var downX = 0f
+        var downY = 0f
+        var isDragging = false
+        val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+
+        view.setOnTouchListener { v, event ->
+            val parent = v.parent as? View ?: return@setOnTouchListener false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    dX = v.x - event.rawX
+                    dY = v.y - event.rawY
+                    downX = event.rawX
+                    downY = event.rawY
+                    isDragging = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val moveDist = Math.hypot((event.rawX - downX).toDouble(), (event.rawY - downY).toDouble())
+                    if (moveDist > touchSlop) {
+                        isDragging = true
+                    }
+                    if (isDragging) {
+                        val headerBottom = (findViewById<View>(R.id.btnCipherOrb)?.bottom ?: 0).toFloat()
+                        val inputTop = (findViewById<View>(R.id.bottomInputBar)?.top ?: parent.height).toFloat()
+                        val minX = 0f
+                        val maxX = (parent.width - v.width).coerceAtLeast(0).toFloat()
+                        val minY = headerBottom + (6 * resources.displayMetrics.density)
+                        val maxY = (inputTop - v.height - (6 * resources.displayMetrics.density)).coerceAtLeast(minY)
+                        v.x = (event.rawX + dX).coerceIn(minX, maxX)
+                        v.y = (event.rawY + dY).coerceIn(minY, maxY)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (isDragging) {
+                        // Snap horizontally to nearest edge with crisp margin
+                        val margin = 12 * resources.displayMetrics.density
+                        val centerX = v.x + v.width / 2f
+                        val targetX = if (centerX < parent.width / 2f) {
+                            margin
+                        } else {
+                            (parent.width - v.width - margin).coerceAtLeast(margin)
+                        }
+                        v.animate().x(targetX).setDuration(180).start()
+                    }
+                    true
+                }
+                else -> false
+            }
         }
     }
 
@@ -830,10 +1208,14 @@ class DirectChatActivity : BaseActivity() {
         var updated = false
         for (i in 0 until messageList.size) {
             val msg = messageList[i]
-            val originalRaw = rawContentMap[msg.id] ?: msg.content ?: ""
+            if (msg.type != "text") continue
+            val currentContent = msg.content ?: ""
+            // Never overwrite an already-decrypted message
+            if (!looksLikeCiphertext(currentContent)) continue
+            val originalRaw = rawContentMap[msg.id] ?: currentContent
             val decrypted = ECDHKeyManager.decryptFromContact(this, target, originalRaw)
             val decoded = try { PsiRaConverter.decodeAny(decrypted) } catch (_: Exception) { decrypted }
-            if (decoded != msg.content) {
+            if (!looksLikeCiphertext(decoded) && decoded != currentContent) {
                 if (!msg.id.isNullOrEmpty()) {
                     decryptedCache[msg.id!!] = decoded
                 }

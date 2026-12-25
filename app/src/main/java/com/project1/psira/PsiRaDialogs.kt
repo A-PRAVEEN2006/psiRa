@@ -36,20 +36,39 @@ object PsiRaDialogs {
         
         val btnConfirm = view.findViewById<android.widget.Button>(R.id.btnConfirm)
         btnConfirm.text = confirmText
-        val isDangerous = confirmText.contains("WIPE", true) || 
-                          confirmText.contains("DELETE", true) || 
-                          confirmText.contains("DESTROY", true) || 
-                          confirmText.contains("SHRED", true) || 
-                          confirmText.contains("REMOVE", true)
+        val isDangerous = confirmText.contains("WIPE", true) ||
+                          confirmText.contains("DELETE", true) ||
+                          confirmText.contains("DESTROY", true) ||
+                          confirmText.contains("SHRED", true) ||
+                          confirmText.contains("ERADICATE", true) ||
+                          confirmText.contains("PURGE", true) ||
+                          confirmText.contains("CLEAR", true) ||
+                          confirmText.contains("NUKE", true) ||
+                          confirmText.contains("REMOVE", true) ||
+                          confirmText.contains("RESET", true)
         val bgRes = if (isDangerous) R.drawable.bg_rounded_danger else R.drawable.bg_rounded_primary
         btnConfirm.setBackgroundResource(bgRes)
-        
+        // Ensure crisp readable text on every theme (prevents white-on-white missing words)
+        if (isDangerous) {
+            btnConfirm.setTextColor(android.graphics.Color.WHITE)
+        } else {
+            val tv = android.util.TypedValue()
+            val resolvedPrimary = if (context.theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, tv, true)) {
+                tv.data
+            } else {
+                android.graphics.Color.parseColor("#7B61FF")
+            }
+            val luminance = androidx.core.graphics.ColorUtils.calculateLuminance(resolvedPrimary)
+            btnConfirm.setTextColor(if (luminance > 0.5) android.graphics.Color.parseColor("#0D1117") else android.graphics.Color.WHITE)
+        }
+
         btnConfirm.setOnClickListener {
             onConfirm()
             dialog.dismiss()
         }
-        
+
         val btnCancel = view.findViewById<android.widget.Button>(R.id.btnCancel)
+        btnCancel.setTextColor(android.graphics.Color.parseColor("#E2E8F0"))
         btnCancel.setOnClickListener {
             dialog.dismiss()
         }

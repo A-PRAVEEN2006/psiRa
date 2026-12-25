@@ -19,13 +19,22 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 class MessageAdapter(
-    private val messageList: List<Message>,
+    private val messageList: MutableList<Message>,
     private val alreadyDecrypted: Boolean = false
 ) : RecyclerView.Adapter<MessageAdapter.MessageViewHolder>() {
 
     var chatDbRef: DatabaseReference? = null
     var groupKey: javax.crypto.SecretKey? = null
     var onQuoteClicked: ((String?) -> Unit)? = null
+    var onMessageDeleted: ((Message) -> Unit)? = null
+
+    // Toggle individual message translation (key = message.id ?: position key)
+    private val toggledMessageIds = HashSet<String>()
+    var displayInPsiRa: Boolean = false
+        set(value) {
+            field = value
+            notifyDataSetChanged()
+        }
 
     var isMirrored: Boolean = false
         set(value) {
@@ -134,8 +143,29 @@ class MessageAdapter(
             }
         }
 
+        val isUndecryptableCiphertext = if (message.type == "text") {
+            val trimmed = rawResolved.trim()
+            trimmed.length >= 28 && !trimmed.contains(' ') && !trimmed.contains('\n') &&
+                !trimmed.startsWith("data:") && trimmed.matches(Regex("^[A-Za-z0-9+/=]+$"))
+        } else false
+
+        val messageKey = message.id ?: "pos_${position}_${message.timestamp}"
+        val isIndividuallyToggled = toggledMessageIds.contains(messageKey)
+
         val resolvedContent = if (message.type == "text") {
-            try { PsiRaConverter.decodeAny(rawResolved) } catch (_: Exception) { rawResolved }
+            if (isUndecryptableCiphertext) {
+                "🔒 Encrypted with an older key"
+            } else {
+                val plain = try { PsiRaConverter.decodeAny(rawResolved) } catch (_: Exception) { rawResolved }
+                val encoded = try { PsiRaConverter.encode(plain) } catch (_: Exception) { rawResolved }
+                val baseText = rawResolved
+                if (isIndividuallyToggled) {
+                    // Toggle ONLY this single message between PsiRa and English
+                    if (baseText == plain) encoded else plain
+                } else {
+                    if (displayInPsiRa) encoded else baseText
+                }
+            }
         } else {
             rawResolved
         }
@@ -208,12 +238,15 @@ class MessageAdapter(
         }
 
         // --- QUOTED REPLY PREVIEW ---
-        if (!message.replyToText.isNullOrEmpty()) {
+        val cleanReplyText = message.replyToText?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+        val cleanReplySender = message.replyToSender?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+        val cleanReplyId = message.replyToId?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+        if (cleanReplyText != null) {
             holder.layoutQuotedReply?.visibility = View.VISIBLE
-            holder.tvQuoteSender?.text = message.replyToSender ?: "Agent"
-            holder.tvQuoteText?.text = message.replyToText
+            holder.tvQuoteSender?.text = cleanReplySender ?: "Agent"
+            holder.tvQuoteText?.text = cleanReplyText
             holder.layoutQuotedReply?.setOnClickListener {
-                onQuoteClicked?.invoke(message.replyToId)
+                onQuoteClicked?.invoke(cleanReplyId)
             }
         } else {
             holder.layoutQuotedReply?.visibility = View.GONE
@@ -223,6 +256,24 @@ class MessageAdapter(
         when (message.type) {
             "text" -> {
                 holder.textMessage?.text = resolvedContent
+                holder.textMessage?.setTypeface(null, if (isUndecryptableCiphertext) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
+                holder.textMessage?.alpha = if (isUndecryptableCiphertext) 0.7f else 1.0f
+                // Tap-to-translate ONLY this single message between PsiRa and English
+                if (!isUndecryptableCiphertext) {
+                    holder.textMessage?.setOnClickListener {
+                        if (toggledMessageIds.contains(messageKey)) {
+                            toggledMessageIds.remove(messageKey)
+                        } else {
+                            toggledMessageIds.add(messageKey)
+                        }
+                        val pos = holder.adapterPosition
+                        if (pos != RecyclerView.NO_POSITION) {
+                            notifyItemChanged(pos)
+                        }
+                    }
+                } else {
+                    holder.textMessage?.setOnClickListener(null)
+                }
             }
             "voice" -> {
                 holder.tvVoiceDuration?.text = "Voice Note (Encrypted)"
@@ -266,8 +317,14 @@ class MessageAdapter(
         if (message.isBurnable && message.sender != currentUser?.displayName) {
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 val messageIdToDelete = message.id
-                if (messageIdToDelete != null && chatDbRef != null) {
-                    chatDbRef!!.child(messageIdToDelete).removeValue()
+                if (messageIdToDelete != null) {
+                    val idx = messageList.indexOfFirst { it.id == messageIdToDelete }
+                    if (idx != -1) {
+                        messageList.removeAt(idx)
+                        notifyItemRemoved(idx)
+                    }
+                    onMessageDeleted?.invoke(message)
+                    chatDbRef?.child(messageIdToDelete)?.removeValue()
                 }
             }, 10000)
         }
@@ -290,7 +347,8 @@ class MessageAdapter(
                 }
 
                 if (type == "text") {
-                    options.add("Copy to Clipboard")
+                    options.add("Copy Message")
+                    options.add("Toggle PsiRa / English")
                 }
                 options.add("Delete for Everyone")
 
@@ -334,11 +392,22 @@ class MessageAdapter(
                                 Toast.makeText(context, "Failed: ${e.message}", Toast.LENGTH_SHORT).show()
                             }
                         }
-                        "Copy to Clipboard" -> {
+                        "Copy Message", "Copy to Clipboard" -> {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                             val clip = android.content.ClipData.newPlainText("PsiRa Message", resolvedContent)
                             clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Copied to Clipboard", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Message copied", Toast.LENGTH_SHORT).show()
+                        }
+                        "Toggle PsiRa / English" -> {
+                            if (toggledMessageIds.contains(messageKey)) {
+                                toggledMessageIds.remove(messageKey)
+                            } else {
+                                toggledMessageIds.add(messageKey)
+                            }
+                            val pos = holder.adapterPosition
+                            if (pos != RecyclerView.NO_POSITION) {
+                                notifyItemChanged(pos)
+                            }
                         }
                         "Delete for Everyone" -> {
                             PsiRaDialogs.showDeleteSheet(
@@ -347,7 +416,22 @@ class MessageAdapter(
                                 "This message will be purged from the encrypted logs forever.",
                                 "PURGE"
                             ) {
-                                chatDbRef?.child(messageId)?.removeValue()?.addOnSuccessListener {
+                                val idx = messageList.indexOfFirst { it.id == messageId }
+                                if (idx != -1) {
+                                    messageList.removeAt(idx)
+                                    notifyItemRemoved(idx)
+                                }
+                                onMessageDeleted?.invoke(message)
+                                val ref = chatDbRef
+                                if (ref != null) {
+                                    ref.child(messageId).removeValue()
+                                        .addOnSuccessListener {
+                                            Toast.makeText(context, "Message Erased", Toast.LENGTH_SHORT).show()
+                                        }
+                                        .addOnFailureListener { e ->
+                                            Toast.makeText(context, "Local erased; server sync failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                                        }
+                                } else {
                                     Toast.makeText(context, "Message Erased", Toast.LENGTH_SHORT).show()
                                 }
                             }

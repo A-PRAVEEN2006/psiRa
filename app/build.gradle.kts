@@ -20,11 +20,16 @@ android {
         applicationId = "com.project1.psira"
         minSdk = 26
         targetSdk = 34
-        versionCode = 360
-        versionName = "4.1.0"
+        versionCode = 361
+        versionName = "4.2.0"
         multiDexEnabled = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "TETHER_BUILD", "false")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {
@@ -47,6 +52,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("tether") {
+            initWith(getByName("debug"))
+            matchingFallbacks += listOf("debug", "release")
+            buildConfigField("boolean", "TETHER_BUILD", "true")
         }
     }
     compileOptions {
