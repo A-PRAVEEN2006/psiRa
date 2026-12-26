@@ -191,6 +191,9 @@ class ChatActivity : BaseActivity() {
         }
 
         // 3. Listen for messages
+        var initialMessagesLoaded = false
+        var lastMessageId: String? = null
+        val myDisplayName = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.displayName
         messageListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 messageList.clear()
@@ -201,6 +204,12 @@ class ChatActivity : BaseActivity() {
                         messageList.add(message)
                     }
                 }
+                val newest = messageList.lastOrNull()
+                if (initialMessagesLoaded && newest != null && newest.id != lastMessageId && newest.sender != myDisplayName) {
+                    UiSoundManager.play(this@ChatActivity, UiSoundManager.UiSound.MSG_RECEIVED)
+                }
+                initialMessagesLoaded = true
+                lastMessageId = newest?.id
                 messageAdapter.notifyDataSetChanged()
                 if (messageList.isNotEmpty()) {
                     recyclerView.scrollToPosition(messageList.size - 1)
@@ -407,7 +416,10 @@ class ChatActivity : BaseActivity() {
                 replyToSender = replySender,
                 replyToText = replySnippet
             )
-            db.push().setValue(msg).addOnFailureListener { e ->
+            db.push().setValue(msg).addOnSuccessListener {
+                UiSoundManager.play(this, UiSoundManager.UiSound.MSG_SENT)
+            }.addOnFailureListener { e ->
+                UiSoundManager.play(this, UiSoundManager.UiSound.ERROR)
                 PsiRaErrorDialogs.showDialog(
                     this,
                     com.project1.psira.data.AndroidErrorMapper.map(e)

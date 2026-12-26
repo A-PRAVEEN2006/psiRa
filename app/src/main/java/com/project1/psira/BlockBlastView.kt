@@ -622,6 +622,7 @@ class BlockBlastView @JvmOverloads constructor(
                             val linesCount = result.clearedRows.size + result.clearedCols.size
                             if (linesCount > 0) {
                                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                UiSoundManager.play(context, UiSoundManager.UiSound.GAME_CLEAR)
                                 val now = SystemClock.uptimeMillis()
                                 for (cell in result.clearedCells) {
                                     val color = tileColors[cell.colorIndex % tileColors.size]
@@ -673,8 +674,10 @@ class BlockBlastView @JvmOverloads constructor(
                                 scheduleAnim()
                             } else {
                                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                UiSoundManager.play(context, UiSoundManager.UiSound.GAME_POP)
                             }
                             if (result.isGameOver) {
+                                UiSoundManager.play(context, UiSoundManager.UiSound.GAME_OVER)
                                 onGameOver?.invoke(engine.score, engine.maxCombo)
                             }
                         }

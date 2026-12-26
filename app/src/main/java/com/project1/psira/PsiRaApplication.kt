@@ -23,6 +23,13 @@ class PsiRaApplication : Application() {
             Log.w("PsiRaApp", "SecurityMode initialization error: ${e.message}")
         }
 
+        // 0a. Initialize tactile UI Sound engine
+        try {
+            UiSoundManager.init(this)
+        } catch (e: Exception) {
+            Log.w("PsiRaApp", "UiSoundManager initialization error: ${e.message}")
+        }
+
         // 0b. Fortress Mode: Auto-Lock immediately when returning from background
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}

@@ -75,6 +75,7 @@ class SwipeToReplyHelper(
         if (clampedAbsDx >= triggerThreshold) {
             if (!hasVibrated) {
                 itemView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                UiSoundManager.play(itemView.context, UiSoundManager.UiSound.REPLY_TICK)
                 hasVibrated = true
             }
             swipeThresholdMet = true

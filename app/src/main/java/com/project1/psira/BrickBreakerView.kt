@@ -216,21 +216,26 @@ class BrickBreakerView @JvmOverloads constructor(
             if (impact.wasBomb) {
                 rings.add(ShockRing(impact.x, impact.y, Color.parseColor("#FB7185"), now))
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                UiSoundManager.play(context, UiSoundManager.UiSound.GAME_CLEAR)
             } else if (impact.destroyed) {
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                UiSoundManager.play(context, UiSoundManager.UiSound.GAME_POP)
             }
         }
 
         if (events.collectedPowerUps.isNotEmpty()) {
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            UiSoundManager.play(context, UiSoundManager.UiSound.TOGGLE_ON)
         }
 
         if (events.waveCleared != null) {
             bannerText = "WAVE ${engine.wave}"
             bannerStartMs = now
+            UiSoundManager.play(context, UiSoundManager.UiSound.GAME_CLEAR)
         }
 
         if (events.gameOver) {
+            UiSoundManager.play(context, UiSoundManager.UiSound.GAME_OVER)
             onGameOver?.invoke(engine.score, engine.wave)
         }
     }

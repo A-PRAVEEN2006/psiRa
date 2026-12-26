@@ -231,6 +231,7 @@ class CallActivity : AppCompatActivity() {
                         callConnectedTime = System.currentTimeMillis()
                         tvCallTimer.visibility = View.VISIBLE
                         timerHandler.post(timerRunnable)
+                        UiSoundManager.play(this@CallActivity, UiSoundManager.UiSound.CALL_CONNECT)
                         applyMuteState()
                         applySpeakerState()
                     }
@@ -266,6 +267,7 @@ class CallActivity : AppCompatActivity() {
         if (callMode == "OUTGOING") {
             tvStatus.text = "Initiating Secure Uplink..."
             layoutAcceptCall.visibility = View.GONE
+            UiSoundManager.play(this, UiSoundManager.UiSound.CALL_DIAL)
 
             var hasStarted = false
             var sawCallNode = false
@@ -344,18 +346,21 @@ class CallActivity : AppCompatActivity() {
         btnMute.setOnClickListener {
             isMuted = !isMuted
             applyMuteState()
+            UiSoundManager.play(this, UiSoundManager.UiSound.CALL_MUTE)
             Toast.makeText(this, if (isMuted) "Mic Muted" else "Mic Active", Toast.LENGTH_SHORT).show()
         }
 
         btnSpeaker.setOnClickListener {
             isSpeakerOn = !isSpeakerOn
             applySpeakerState()
+            UiSoundManager.playToggle(this, isSpeakerOn)
             Toast.makeText(this, if (isSpeakerOn) "Speaker ON" else "Handset Mode", Toast.LENGTH_SHORT).show()
         }
 
         btnToggleVideo.setOnClickListener {
             isCameraOff = !isCameraOff
             applyVideoState()
+            UiSoundManager.playToggle(this, !isCameraOff)
             Toast.makeText(this, if (isCameraOff) "Camera Off" else "Camera On", Toast.LENGTH_SHORT).show()
         }
 
@@ -516,6 +521,7 @@ class CallActivity : AppCompatActivity() {
 
         val nodeUid = if (callMode == "OUTGOING") targetUid else myUid
         db.getReference("calls").child(nodeUid).removeValue()
+        UiSoundManager.play(this, UiSoundManager.UiSound.CALL_END)
         rtcClient?.close()
         rtcClient = null
         CallService.stop(this)

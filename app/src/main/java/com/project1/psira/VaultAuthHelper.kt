@@ -42,12 +42,14 @@ object VaultAuthHelper {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
+                    UiSoundManager.play(activity, UiSoundManager.UiSound.ERROR)
                     Toast.makeText(activity, "Auth Error: $errString", Toast.LENGTH_SHORT).show()
                     onCancel?.invoke()
                 }
 
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
+                    UiSoundManager.play(activity, UiSoundManager.UiSound.VAULT_UNLOCK)
                     if (onSuccess != null) {
                         onSuccess()
                     } else {
@@ -57,6 +59,7 @@ object VaultAuthHelper {
 
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
+                    UiSoundManager.play(activity, UiSoundManager.UiSound.ERROR)
                     Toast.makeText(activity, "Auth Failed", Toast.LENGTH_SHORT).show()
                     onCancel?.invoke()
                 }

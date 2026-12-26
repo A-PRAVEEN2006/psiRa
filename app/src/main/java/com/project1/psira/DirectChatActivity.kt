@@ -621,6 +621,7 @@ class DirectChatActivity : BaseActivity() {
         ECDHKeyManager.encryptForContact(
             this, targetUid!!, payloadToSend,
             onResult = { encrypted ->
+                UiSoundManager.play(this, UiSoundManager.UiSound.MSG_SENT)
                 val newMsg = Message(
                     id = null,
                     sender = senderName,
@@ -642,24 +643,12 @@ class DirectChatActivity : BaseActivity() {
                     this, targetUid!!, myUid, senderName, content, channelName
                 )
             },
-            onError = { _ ->
-                val newMsg = Message(
-                    id = null,
-                    sender = senderName,
-                    content = payloadToSend,
-                    isBurnable = isBurnable,
-                    type = type,
-                    timestamp = System.currentTimeMillis(),
-                    status = "sent",
-                    replyToId = replyId,
-                    replyToSender = replySender,
-                    replyToText = replySnippet
-                )
-                db.push().setValue(newMsg)
-                registerContactLink(myUid)
-                NotificationHelper.dispatchNotificationSignal(
-                    this, targetUid!!, myUid, senderName, content, channelName
-                )
+            onError = { err ->
+                Toast.makeText(
+                    this,
+                    "Blocked plaintext send: encryption failed ($err)",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         )
     }

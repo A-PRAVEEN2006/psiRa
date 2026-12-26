@@ -379,6 +379,7 @@ open class DisguiseActivity : BaseActivity() {
         val listener = View.OnClickListener { v ->
             val b = v as Button
             val text = b.text.toString()
+            UiSoundManager.play(this, UiSoundManager.UiSound.KEY_CLICK)
 
             when (text) {
                 "AC", "C" -> {
@@ -407,6 +408,7 @@ open class DisguiseActivity : BaseActivity() {
                             .apply()
                         isPassSet = true
                         vibrate(200)
+                        UiSoundManager.play(this, UiSoundManager.UiSound.VAULT_LOCK)
                         Toast.makeText(this, "Secret Equation Locked", Toast.LENGTH_LONG).show()
                         currentInput = ""
                         updateDisplay()
@@ -1205,6 +1207,7 @@ open class DisguiseActivity : BaseActivity() {
 
         btnResetGame?.setOnClickListener {
             vibrate(15)
+            UiSoundManager.play(this, UiSoundManager.UiSound.TAP)
             if (activeTab == 0) {
                 blockBlastView?.resetGame()
             } else {
@@ -1219,6 +1222,7 @@ open class DisguiseActivity : BaseActivity() {
     private fun unlock(goToSettings: Boolean = false) {
         val sharedPref = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
         vibrate(150)
+        UiSoundManager.play(this, UiSoundManager.UiSound.VAULT_UNLOCK)
         val autoCount = sharedPref.getInt("AUTO_LOGIN_COUNT", 0)
         
         if (autoCount >= 10 && !goToSettings) {

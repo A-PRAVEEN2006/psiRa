@@ -26,6 +26,10 @@ class SettingsActivity : BaseActivity() {
     private var tvSecurityModeValue: TextView? = null
     private var tvSecurityModeStatus: TextView? = null
     private var tvNotifCamouflageValue: TextView? = null
+    private var tvUiSoundsValue: TextView? = null
+    private var tvUiSoundsVolumeValue: TextView? = null
+    private var seekUiSoundsVolume: android.widget.SeekBar? = null
+    private var layoutUiSoundsVolume: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +70,31 @@ class SettingsActivity : BaseActivity() {
         tvSecurityModeValue = findViewById(R.id.tvSecurityModeValue)
         tvSecurityModeStatus = findViewById(R.id.tvSecurityModeStatus)
         tvNotifCamouflageValue = findViewById(R.id.tvNotifCamouflageValue)
+        tvUiSoundsValue = findViewById(R.id.tvUiSoundsValue)
+        tvUiSoundsVolumeValue = findViewById(R.id.tvUiSoundsVolumeValue)
+        seekUiSoundsVolume = findViewById(R.id.seekUiSoundsVolume)
+        layoutUiSoundsVolume = findViewById(R.id.layoutUiSoundsVolume)
+
+        val btnUiSounds = findViewById<View>(R.id.btnUiSounds)
+        btnUiSounds?.setOnClickListener {
+            val newEnabled = !UiSoundManager.isEnabled(this)
+            UiSoundManager.setEnabled(this, newEnabled)
+            updateUiSoundsControls()
+            UiSoundManager.playToggle(this, newEnabled)
+        }
+
+        seekUiSoundsVolume?.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                tvUiSoundsVolumeValue?.text = "$progress%"
+                if (fromUser) {
+                    UiSoundManager.setVolume(this@SettingsActivity, progress / 100f)
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                UiSoundManager.play(this@SettingsActivity, UiSoundManager.UiSound.TAP)
+            }
+        })
 
         updateSettingBadges()
 
@@ -73,6 +102,7 @@ class SettingsActivity : BaseActivity() {
             val current = NotificationHelper.isCamouflageEnabled(this)
             val newSetting = !current
             NotificationHelper.setCamouflageEnabled(this, newSetting)
+            UiSoundManager.playToggle(this, newSetting)
             tvNotifCamouflageValue?.text = if (newSetting) "ON" else "OFF"
             tvNotifCamouflageValue?.setTextColor(if (newSetting) android.graphics.Color.parseColor("#4CD964") else android.graphics.Color.parseColor("#808080"))
             val msg = if (newSetting) {
@@ -632,6 +662,19 @@ class SettingsActivity : BaseActivity() {
         updateSettingBadges()
     }
 
+    private fun updateUiSoundsControls() {
+        val enabled = UiSoundManager.isEnabled(this)
+        val volPercent = (UiSoundManager.getVolume(this) * 100f).toInt().coerceIn(0, 100)
+        tvUiSoundsValue?.text = if (enabled) "ON" else "OFF"
+        tvUiSoundsValue?.setTextColor(
+            if (enabled) android.graphics.Color.parseColor("#4CD964") else android.graphics.Color.parseColor("#808080")
+        )
+        seekUiSoundsVolume?.progress = volPercent
+        tvUiSoundsVolumeValue?.text = "$volPercent%"
+        layoutUiSoundsVolume?.alpha = if (enabled) 1.0f else 0.4f
+        seekUiSoundsVolume?.isEnabled = enabled
+    }
+
     private fun updateSettingBadges() {
         val sharedPref = getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
 
@@ -679,6 +722,9 @@ class SettingsActivity : BaseActivity() {
         tvNotifCamouflageValue?.setTextColor(
             if (isCamouflage) android.graphics.Color.parseColor("#4CD964") else android.graphics.Color.parseColor("#808080")
         )
+
+        // 7c. UI Sounds Controls
+        updateUiSoundsControls()
 
         // 8. Background Sync / Battery Optimization Badge
         val isBatteryIgnored = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(this)
