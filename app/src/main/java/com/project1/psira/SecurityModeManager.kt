@@ -11,12 +11,17 @@ enum class SecurityMode(
     STANDARD(
         id = "STANDARD",
         displayName = "Normal",
-        description = "WhatsApp-style direct launch, psiRa icon, full E2EE"
+        description = "Direct launch, psiRa logo, full Hybrid PQC encryption, no guise"
     ),
     STEALTH(
         id = "STEALTH",
         displayName = "Stealth",
-        description = "EveryApp guise, disguised icon, camouflage & high security"
+        description = "Disguised icon & app guise, masked notifications, screenshots blocked"
+    ),
+    FORTRESS(
+        id = "FORTRESS",
+        displayName = "Fortress",
+        description = "Stealth guise + Tor proxy, instant background lock & blocked screenshots"
     );
 
     companion object {
@@ -50,6 +55,7 @@ object SecurityModeManager {
         }
         if (mode == SecurityMode.STANDARD) {
             AliasManager.applyStandardLauncher(context)
+            NotificationHelper.setCamouflageEnabled(context, false)
         } else {
             val cloak = prefs.getString("CLOAK_TYPE", "CLOCK") ?: "CLOCK"
             AliasManager.applyCloak(context, cloak)
@@ -78,6 +84,17 @@ object SecurityModeManager {
                 ScreenSecurityHelper.setScreenshotsAllowed(context, false)
                 prefs.edit {
                     putBoolean("DOUBLE_LAYER", true)
+                    putBoolean(KEY_AUTO_LOCK_BG, false)
+                }
+            }
+            SecurityMode.FORTRESS -> {
+                val cloak = prefs.getString("CLOAK_TYPE", "CLOCK") ?: "CLOCK"
+                AliasManager.applyCloak(context, cloak)
+                NotificationHelper.setCamouflageEnabled(context, true)
+                ScreenSecurityHelper.setScreenshotsAllowed(context, false)
+                prefs.edit {
+                    putBoolean("DOUBLE_LAYER", true)
+                    putBoolean("TOR_MODE", true)
                     putBoolean(KEY_AUTO_LOCK_BG, true)
                 }
             }
@@ -86,6 +103,8 @@ object SecurityModeManager {
 
     fun isFortressAutoLockEnabled(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return getMode(context) == SecurityMode.STEALTH && prefs.getBoolean(KEY_AUTO_LOCK_BG, false)
+        val mode = getMode(context)
+        return mode == SecurityMode.FORTRESS ||
+            (mode == SecurityMode.STEALTH && prefs.getBoolean(KEY_AUTO_LOCK_BG, false))
     }
 }

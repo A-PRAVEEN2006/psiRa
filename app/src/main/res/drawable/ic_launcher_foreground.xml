@@ -5,41 +5,16 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Adaptive-icon safe zone: centered within [24..84, 21..87] -->
-
-    <!-- Outer tactical shield body -->
+    <!-- Default psiRa Crimson Sigil (adaptive-icon safe zone centered at 54,54) -->
     <path
-        android:fillColor="#0B1324"
-        android:strokeColor="#00E676"
-        android:strokeWidth="2.4"
-        android:strokeLineJoin="miter"
-        android:pathData="M54,21 L80,29 L80,53 C80,69 68,80 54,87 C40,80 28,69 28,53 L28,29 Z" />
+        android:fillColor="#FF0A0A"
+        android:pathData="M40.28,24.00 L27.45,47.76 L26.50,50.32 L33.62,61.96 L33.98,60.95 L33.50,60.18 L33.27,55.49 L33.74,55.13 L39.92,59.64 L43.25,62.73 L47.11,69.50 L51.86,81.39 L52.10,83.23 L52.75,84.00 L52.51,77.58 L50.61,65.70 L43.25,45.74 L42.59,45.45 L42.00,53.47 L41.17,53.41 L34.46,47.58 L35.41,41.94 L35.94,41.11 L36.77,41.76 L38.26,34.34 L40.81,24.48 Z" />
 
-    <!-- Inner geometric facet -->
     <path
-        android:fillColor="#111C33"
-        android:pathData="M54,25 L75.5,31.8 L75.5,52.5 C75.5,66 65.5,75.5 54,81.8 L54,25 Z" />
+        android:fillColor="#FF0A0A"
+        android:pathData="M67.19,24.48 L69.74,34.34 L71.23,41.76 L72.06,41.11 L72.59,41.94 L73.54,47.58 L66.83,53.41 L66.00,53.47 L65.41,45.45 L64.75,45.74 L57.39,65.70 L55.49,77.58 L55.25,84.00 L55.90,83.23 L56.14,81.39 L60.89,69.50 L64.75,62.73 L68.08,59.64 L74.26,55.13 L74.73,55.49 L74.50,60.18 L74.02,60.95 L74.38,61.96 L81.50,50.32 L80.55,47.76 L67.72,24.00 Z" />
 
-    <!-- Subtle inner tactical frame -->
     <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#1E3A5F"
-        android:strokeWidth="1.2"
-        android:pathData="M54,26 L75,32.5 L75,52.5 C75,65.8 65.2,75.2 54,81.5 C42.8,75.2 33,65.8 33,52.5 L33,32.5 Z" />
-
-    <!-- Stylized geometric Psi (Ψ) emblem: Central spear -->
-    <path
-        android:fillColor="#F8FAFC"
-        android:pathData="M51.5,34 L54,30.5 L56.5,34 L56.5,68.5 L54,72.5 L51.5,68.5 Z" />
-
-    <!-- Stylized geometric Psi (Ψ) emblem: Angular trident wings -->
-    <path
-        android:fillColor="#00E676"
-        android:pathData="M38.5,39.5 L42.5,39.5 L42.5,51.5 L47,56 L61,56 L65.5,51.5 L65.5,39.5 L69.5,39.5 L69.5,53.5 L63,60 L45,60 L38.5,53.5 Z" />
-
-    <!-- Precision crossbar accent -->
-    <path
-        android:fillColor="#38BDF8"
-        android:pathData="M48,64.5 L60,64.5 L58.5,67 L49.5,67 Z" />
-
+        android:fillColor="#FF0A0A"
+        android:pathData="M53.47,39.21 L51.45,39.98 L49.37,42.06 L48.12,45.03 L48.12,48.53 L48.36,49.72 L49.13,51.27 L52.34,54.89 L53.11,56.91 L53.11,58.04 L53.76,59.88 L53.76,60.71 L54.24,60.71 L55.37,55.49 L56.14,54.18 L58.40,51.98 L59.64,49.72 L59.88,45.03 L58.63,42.06 L57.15,40.40 L55.49,39.45 Z" />
 </vector>

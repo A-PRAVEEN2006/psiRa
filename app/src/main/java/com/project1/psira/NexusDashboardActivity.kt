@@ -112,7 +112,7 @@ class NexusDashboardActivity : BaseActivity() {
 
         // 2. BUTTON REFERENCES
         val btnGlobal = findViewById<Button>(R.id.btnGlobal)
-        val btnWalkie = findViewById<Button>(R.id.btnWalkie)
+        val btnWalkie = findViewById<View>(R.id.btnWalkie)
         val btnNexusLink = findViewById<Button>(R.id.btnNexusLink)
 
         // 3. LOGOUT LOGIC
@@ -160,7 +160,7 @@ class NexusDashboardActivity : BaseActivity() {
 
 
 
-        val btnWifiMesh = findViewById<Button>(R.id.btnWifiMesh)
+        val btnWifiMesh = findViewById<View>(R.id.btnWifiMesh)
 
         btnWifiMesh.setOnClickListener {
             startActivity(Intent(this, WifiDirectChatActivity::class.java))
@@ -173,6 +173,10 @@ class NexusDashboardActivity : BaseActivity() {
         // 6. BOTTOM NAVIGATION
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNav)
         bottomNav.selectedItemId = R.id.nav_home
+
+        findViewById<View>(R.id.fabCenterDashboard)?.setOnClickListener {
+            // Already on Dashboard
+        }
 
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
@@ -202,8 +206,10 @@ class NexusDashboardActivity : BaseActivity() {
         super.onResume()
         val tvStatus = findViewById<TextView>(R.id.tvStatusIndicator)
         val btnGlobal = findViewById<Button>(R.id.btnGlobal)
-        val btnWalkie = findViewById<Button>(R.id.btnWalkie)
-        val btnWifiMesh = findViewById<Button>(R.id.btnWifiMesh)
+        val btnWalkie = findViewById<com.google.android.material.card.MaterialCardView>(R.id.btnWalkie)
+        val btnWifiMesh = findViewById<com.google.android.material.card.MaterialCardView>(R.id.btnWifiMesh)
+        val tvWalkieTitle = findViewById<TextView>(R.id.tvWalkieTitle)
+        val tvWifiMeshTitle = findViewById<TextView>(R.id.tvWifiMeshTitle)
         val nexusTitle = findViewById<TextView>(R.id.nexusTitle)
         
         if (!isNetworkAvailable()) {
@@ -214,11 +220,12 @@ class NexusDashboardActivity : BaseActivity() {
             btnGlobal.text = "📡 CLOUD ENCLAVE (SIGNAL LOST)"
             btnGlobal.alpha = 0.3f
             
-            btnWalkie.text = "📻 ACTIVE MESH: LOCAL ENCLAVE"
-            btnWalkie.setBackgroundColor(android.graphics.Color.parseColor("#B71C1C"))
-            btnWalkie.setTextColor(android.graphics.Color.WHITE)
+            tvWalkieTitle.text = "📻 Local Mesh"
+            tvWalkieTitle.setTextColor(android.graphics.Color.WHITE)
+            btnWalkie.strokeColor = android.graphics.Color.parseColor("#EF5350")
 
-            btnWifiMesh.setBackgroundColor(android.graphics.Color.parseColor("#0097A7")) // Active Cyan
+            tvWifiMeshTitle.text = "💠 Offline Mesh"
+            btnWifiMesh.strokeColor = android.graphics.Color.parseColor("#00E5FF")
         } else {
             tvStatus.text = "STATUS: ONLINE"
             tvStatus.setTextColor(android.graphics.Color.GREEN)
@@ -227,11 +234,12 @@ class NexusDashboardActivity : BaseActivity() {
             btnGlobal.text = "📡 Global Enclave"
             btnGlobal.alpha = 1.0f
             
-            btnWalkie.text = "📻 Private Channel"
-            btnWalkie.setBackgroundColor(android.graphics.Color.parseColor("#16213E"))
-            btnWalkie.setTextColor(android.graphics.Color.parseColor("#7B61FF"))
+            tvWalkieTitle.text = "📻 Private Chat"
+            tvWalkieTitle.setTextColor(android.graphics.Color.WHITE)
+            btnWalkie.strokeColor = android.graphics.Color.parseColor("#557B61FF")
 
-            btnWifiMesh.setBackgroundColor(android.graphics.Color.parseColor("#006064"))
+            tvWifiMeshTitle.text = "💠 Offline Mode"
+            btnWifiMesh.strokeColor = android.graphics.Color.parseColor("#5500E5FF")
         }
     }
 

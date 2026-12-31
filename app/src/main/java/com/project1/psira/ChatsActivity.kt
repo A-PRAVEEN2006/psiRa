@@ -64,6 +64,10 @@ class ChatsActivity : BaseActivity() {
 
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavigationView)
         bottomNav.selectedItemId = R.id.nav_chats
+        findViewById<android.view.View>(R.id.fabCenterDashboard)?.setOnClickListener {
+            startActivity(Intent(this, NexusDashboardActivity::class.java))
+            finish()
+        }
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> {

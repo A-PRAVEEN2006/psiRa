@@ -143,7 +143,8 @@ class SignalBackgroundService : Service() {
     }
 
     private fun buildSyncNotification(): Notification {
-        val isCamouflage = NotificationHelper.isCamouflageEnabled(this)
+        val isCamouflage = SecurityModeManager.getMode(this) != SecurityMode.STANDARD &&
+            NotificationHelper.isCamouflageEnabled(this)
 
         val targetActivity = if (isCamouflage) DisguiseActivity::class.java else NexusDashboardActivity::class.java
         val openIntent = Intent(this, targetActivity).apply {

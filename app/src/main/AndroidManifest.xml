@@ -55,7 +55,7 @@
 
         <activity
             android:name="com.project1.psira.LauncherClock"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@drawable/ic_cloak_clock"
             android:label="Clock"
@@ -68,7 +68,7 @@
 
         <activity-alias
             android:name=".LauncherStandard"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="psiRa"

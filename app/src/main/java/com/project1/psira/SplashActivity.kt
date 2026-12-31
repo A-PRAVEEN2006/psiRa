@@ -4,12 +4,14 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 
 class SplashActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!isTaskRoot) {
+        if (!BuildConfig.TETHER_BUILD && !isTaskRoot) {
             finish()
             return
         }
@@ -23,30 +25,31 @@ class SplashActivity : AppCompatActivity() {
 
         // Ensure Dark Mode is restored before any UI renders
         val sharedPref = getSharedPreferences("PsiRaPrefs", android.content.Context.MODE_PRIVATE)
-        val isDark = sharedPref.getBoolean("IS_DARK_MODE", true) // Default to Hacker Mode
+        val isDark = sharedPref.getBoolean("IS_DARK_MODE", true)
         if (isDark) {
-            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES)
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         } else {
-            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO)
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         }
 
         setContentView(R.layout.activity_splash)
 
-        val splashTitle = findViewById<android.widget.TextView>(R.id.splashTitle)
+        val splashLogo = findViewById<ImageView>(R.id.splashLogo)
         val animator = android.animation.ObjectAnimator.ofPropertyValuesHolder(
-            splashTitle,
+            splashLogo,
             android.animation.PropertyValuesHolder.ofFloat("alpha", 0f, 1f),
-            android.animation.PropertyValuesHolder.ofFloat("scaleX", 0.8f, 1f),
-            android.animation.PropertyValuesHolder.ofFloat("scaleY", 0.8f, 1f)
+            android.animation.PropertyValuesHolder.ofFloat("scaleX", 0.85f, 1f),
+            android.animation.PropertyValuesHolder.ofFloat("scaleY", 0.85f, 1f)
         )
-        animator.duration = 1200
+        animator.duration = 900
         animator.interpolator = android.view.animation.DecelerateInterpolator()
         animator.start()
 
-        // Wait for 2000ms (2 seconds) then go to MainActivity
+        // In Normal (STANDARD) mode, bypass the calculator guise and route straight into psiRa
         Handler(Looper.getMainLooper()).postDelayed({
-            startActivity(Intent(this, MainActivity::class.java))
-            finish() // Close the splash screen so user can't go back to it
-        }, 2000)
+            val destination = BaseActivity.resolveSmartDestination(this)
+            startActivity(Intent(this, destination))
+            finish()
+        }, 1600)
     }
 }

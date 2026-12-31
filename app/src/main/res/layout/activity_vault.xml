@@ -79,5 +79,32 @@
         android:background="#121212"
         app:itemIconTint="#FFFFFF"
         app:itemTextColor="#FFFFFF"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_bottom_nav" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/fabCenterDashboard"
+        android:layout_width="62dp"
+        android:layout_height="62dp"
+        android:layout_alignParentBottom="true"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="14dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Dashboard"
+        app:cardCornerRadius="31dp"
+        app:cardElevation="10dp"
+        app:cardBackgroundColor="#000000"
+        app:strokeColor="#FF1744"
+        app:strokeWidth="2dp">
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="4dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/psira_logo_hero"
+            android:contentDescription="Dashboard" />
+    </com.google.android.material.card.MaterialCardView>
 </RelativeLayout>

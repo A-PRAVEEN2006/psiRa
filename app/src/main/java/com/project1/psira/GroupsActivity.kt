@@ -99,6 +99,10 @@ class GroupsActivity : BaseActivity() {
         // Bottom Nav Listeners
         val bottomNav: BottomNavigationView = findViewById(R.id.bottomNavGroups)
         bottomNav.selectedItemId = R.id.nav_groups
+        findViewById<android.view.View>(R.id.fabCenterDashboard)?.setOnClickListener {
+            startActivity(Intent(this, NexusDashboardActivity::class.java))
+            finish()
+        }
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> {
@@ -162,6 +166,7 @@ class GroupsActivity : BaseActivity() {
         )
         
         db.getReference("groups").child(groupId).setValue(newGroup).addOnSuccessListener {
+            db.getReference("groups").child(groupId).child("members").child(user.uid).setValue(true)
             db.getReference("user_groups").child(user.uid).child(groupId).setValue(true)
             GroupKeyManager.getOrFetchGroupKey(this, groupId) {}
             Toast.makeText(this, "Enclave Created: #$groupId", Toast.LENGTH_LONG).show()

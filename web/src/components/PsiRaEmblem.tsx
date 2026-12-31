@@ -14,40 +14,9 @@ export function PsiRaEmblem({ size = 24, className }: PsiRaEmblemProps) {
       className={className}
       aria-hidden="true"
     >
-      <path
-        d="M20 3L34 8.5V19.5C34 28.2 27.9 35.1 20 37.5C12.1 35.1 6 28.2 6 19.5V8.5L20 3Z"
-        fill="currentColor"
-        fillOpacity="0.12"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M20 6.5L30.5 10.6V19.2C30.5 26 25.8 31.4 20 33.6C14.2 31.4 9.5 26 9.5 19.2V10.6L20 6.5Z"
-        stroke="currentColor"
-        strokeOpacity="0.35"
-        strokeWidth="1"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M20 11.5V28.5"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M13.5 14.5C13.5 19.2 16.2 21.5 20 21.5C23.8 21.5 26.5 19.2 26.5 14.5"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M17.5 28.5H22.5"
-        stroke="currentColor"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
+      <path d="M12.22,3.00 L4.95,16.47 L4.41,17.91 L8.45,24.51 L8.66,23.94 L8.39,23.50 L8.25,20.84 L8.52,20.64 L12.02,23.20 L13.91,24.95 L16.10,28.79 L18.79,35.52 L18.92,36.56 L19.29,37.00 L19.16,33.36 L18.08,26.63 L13.91,15.32 L13.54,15.15 L13.20,19.70 L12.73,19.66 L8.92,16.36 L9.46,13.17 L9.77,12.70 L10.24,13.07 L11.08,8.86 L12.53,3.27 Z" fill="currentColor" />
+      <path d="M27.47,3.27 L28.92,8.86 L29.76,13.07 L30.23,12.70 L30.54,13.17 L31.08,16.36 L27.27,19.66 L26.80,19.70 L26.46,15.15 L26.09,15.32 L21.92,26.63 L20.84,33.36 L20.71,37.00 L21.08,36.56 L21.21,35.52 L23.90,28.79 L26.09,24.95 L27.98,23.20 L31.48,20.64 L31.75,20.84 L31.61,23.50 L31.34,23.94 L31.55,24.51 L35.59,17.91 L35.05,16.47 L27.78,3.00 Z" fill="currentColor" />
+      <path d="M19.70,11.62 L18.55,12.06 L17.37,13.23 L16.67,14.92 L16.67,16.90 L16.80,17.58 L17.24,18.45 L19.06,20.50 L19.50,21.65 L19.50,22.29 L19.87,23.33 L19.87,23.80 L20.13,23.80 L20.77,20.84 L21.21,20.10 L22.49,18.86 L23.20,17.58 L23.33,14.92 L22.63,13.23 L21.78,12.29 L20.84,11.75 Z" fill="currentColor" />
     </svg>
   );
 }

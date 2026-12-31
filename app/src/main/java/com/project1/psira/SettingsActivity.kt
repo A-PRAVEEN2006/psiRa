@@ -187,7 +187,7 @@ class SettingsActivity : BaseActivity() {
                 checkTorDaemonAsync(promptIfMissing = true)
             } else {
                 updateTorBadge(isTorOn = false, isDaemonRunning = false)
-                Toast.makeText(this, "⚡ Direct Mode ON — Full speed. E2EE still active.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "⚡ Direct Mode ON — Full speed. Post-Quantum encryption still active.", Toast.LENGTH_LONG).show()
             }
         }
 
@@ -271,7 +271,7 @@ class SettingsActivity : BaseActivity() {
         if (!isTorOn) {
             tvTorModeValue?.text = "OFF"
             tvTorModeValue?.setTextColor(android.graphics.Color.parseColor("#808080"))
-            tvTorModeStatus?.text = "Direct connection (E2EE active)"
+            tvTorModeStatus?.text = "Direct connection (Hybrid PQC active)"
         } else if (isDaemonRunning) {
             tvTorModeValue?.text = "ACTIVE"
             tvTorModeValue?.setTextColor(android.graphics.Color.parseColor("#4CD964"))
@@ -367,7 +367,7 @@ class SettingsActivity : BaseActivity() {
                 "1. Install Orbot (from GitHub or F-Droid)\n" +
                 "2. Open Orbot and tap START\n" +
                 "3. Return here and tap VERIFY again\n\n" +
-                "✅ Your E2EE encryption is still fully active.\n" +
+                "✅ Your Post-Quantum encryption is still fully active.\n" +
                 "❌ Your IP address is currently visible.",
                 "#FF9800"
             )
@@ -384,7 +384,7 @@ class SettingsActivity : BaseActivity() {
                 "Exit Country :  ${result.country}\n\n" +
                 "This IP is NOT your real address.\n" +
                 "Network observers cannot trace you back.\n" +
-                "Messages are protected by E2EE on top of TOR.",
+                "Messages are protected by Hybrid PQC on top of TOR.",
                 "#44FF88"
             )
             else -> Triple(
@@ -393,7 +393,7 @@ class SettingsActivity : BaseActivity() {
                 "Current IP :  ${result.ip}\n" +
                 "Country    :  ${result.country}\n\n" +
                 "Enable TOR mode in the toggle above to hide your IP.\n" +
-                "Your messages are still protected by E2EE.",
+                "Your messages are still protected by Hybrid PQC.",
                 "#CE93D8"
             )
         }
@@ -412,26 +412,77 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun showSecurityModeSelector() {
-        val modes = listOf(SecurityMode.STANDARD, SecurityMode.STEALTH)
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.bottom_sheet_security_modes, null)
+        dialog.setContentView(view)
+
         val current = SecurityModeManager.getMode(this)
-        val options = modes.map { mode ->
-            val activeTag = if (mode == current) "  [ACTIVE]" else ""
-            "${mode.displayName.uppercase()}$activeTag — ${mode.description}"
+        val cardNormal = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardModeNormal)
+        val cardStealth = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardModeStealth)
+        val cardFortress = view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardModeFortress)
+
+        val badgeNormal = view.findViewById<TextView>(R.id.badgeModeNormal)
+        val badgeStealth = view.findViewById<TextView>(R.id.badgeModeStealth)
+        val badgeFortress = view.findViewById<TextView>(R.id.badgeModeFortress)
+
+        val inactiveStroke = android.graphics.Color.parseColor("#2A3142")
+        fun styleCard(
+            card: com.google.android.material.card.MaterialCardView,
+            badge: TextView,
+            isActive: Boolean,
+            accentHex: String
+        ) {
+            card.strokeColor = if (isActive) android.graphics.Color.parseColor(accentHex) else inactiveStroke
+            card.strokeWidth = if (isActive) (2 * resources.displayMetrics.density).toInt() else (1 * resources.displayMetrics.density).toInt()
+            badge.visibility = if (isActive) View.VISIBLE else View.GONE
         }
-        PsiRaDialogs.showOptionsSheet(this, "SECURITY MODE", options) { index ->
-            val selected = modes[index]
+
+        styleCard(cardNormal, badgeNormal, current == SecurityMode.STANDARD, "#4CD964")
+        styleCard(cardStealth, badgeStealth, current == SecurityMode.STEALTH, "#7C3AED")
+        styleCard(cardFortress, badgeFortress, current == SecurityMode.FORTRESS, "#FF1744")
+
+        fun applySelectedMode(selected: SecurityMode) {
             SecurityModeManager.applyMode(this, selected)
-            if (selected == SecurityMode.STANDARD) {
-                applyTorProxy(false)
-            }
+            applyTorProxy(selected == SecurityMode.FORTRESS)
             ScreenSecurityHelper.apply(this)
             updateSettingBadges()
             val msg = when (selected) {
-                SecurityMode.STANDARD -> "Normal Mode active — WhatsApp-style direct launch with psiRa icon."
-                SecurityMode.STEALTH -> "Stealth Mode active — App Disguise, Camouflage & High Security enabled."
+                SecurityMode.STANDARD -> "Normal Mode active — direct launch with psiRa logo."
+                SecurityMode.STEALTH -> "Stealth Mode active — disguised icon & decoy app enabled."
+                SecurityMode.FORTRESS -> "Fortress Mode active — Stealth + Tor + instant background lock."
             }
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            dialog.dismiss()
         }
+
+        fun confirmAndApply(selected: SecurityMode) {
+            if (selected == current) {
+                dialog.dismiss()
+                return
+            }
+            if (selected == SecurityMode.STANDARD) {
+                applySelectedMode(selected)
+                return
+            }
+            val title = if (selected == SecurityMode.FORTRESS) "ENABLE FORTRESS MODE?" else "ENABLE STEALTH MODE?"
+            val body = if (selected == SecurityMode.FORTRESS) {
+                "Your home-screen icon and launch screen will change to your disguise app, Tor proxy will turn ON, screenshots will be blocked, and psiRa will lock immediately in the background."
+            } else {
+                "Your home-screen icon and launch screen will change to your disguise app, notifications will be masked, and screenshots will be blocked."
+            }
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMessage(body)
+                .setPositiveButton("ENABLE") { _, _ -> applySelectedMode(selected) }
+                .setNegativeButton("CANCEL", null)
+                .show()
+        }
+
+        cardNormal.setOnClickListener { confirmAndApply(SecurityMode.STANDARD) }
+        cardStealth.setOnClickListener { confirmAndApply(SecurityMode.STEALTH) }
+        cardFortress.setOnClickListener { confirmAndApply(SecurityMode.FORTRESS) }
+
+        dialog.show()
     }
 
     private fun showMaskSelector() {
@@ -711,7 +762,8 @@ class SettingsActivity : BaseActivity() {
         tvSecurityModeValue?.setTextColor(
             when (secMode) {
                 SecurityMode.STANDARD -> android.graphics.Color.parseColor("#4CD964")
-                SecurityMode.STEALTH -> android.graphics.Color.parseColor("#5856D6")
+                SecurityMode.STEALTH -> android.graphics.Color.parseColor("#7C3AED")
+                SecurityMode.FORTRESS -> android.graphics.Color.parseColor("#FF1744")
             }
         )
         tvSecurityModeStatus?.text = secMode.description
@@ -774,15 +826,16 @@ class SettingsActivity : BaseActivity() {
         val about = """
             PsiRa | Enclave Build v4.0.1
             ----------------------------
-            END-TO-END ENCRYPTED MESSENGER:
-            Zero-trace end-to-end encrypted chats, voice calls, and video calls.
+            POST-QUANTUM ENCRYPTED MESSENGER:
+            Zero-trace Hybrid Post-Quantum encrypted chats, plus encrypted voice and video calls.
             
             TWO SECURITY MODES:
-            • Normal: Direct WhatsApp-style messenger with full E2EE.
+            • Normal: Direct WhatsApp-style messenger with full Hybrid PQC.
             • Stealth: 8-module EveryApp disguise engine (Clock, Calculator, Diary, Voice Memos, Day Planner, Currency, Converter, Pulse Games) + high-security lock.
             
             SECURITY & PRIVACY:
-            • ECDH P-256 + AES-256-GCM Message & Media Encryption
+            • Hybrid Post-Quantum Cryptography (ECDH P-256 + ML-KEM-768, FIPS 203)
+            • HKDF-SHA256 + AES-256-GCM Message & Media Encryption
             • WebRTC DTLS-SRTP Encrypted Voice & Video Calls
             • Double-Tick Realtime Delivery & Read Receipts
             • Ephemeral Local Encrypted Persistence
@@ -796,7 +849,7 @@ class SettingsActivity : BaseActivity() {
         val telemetry = """
             🛡️ ENCLAVE SECURITY DIAGNOSTICS
             --------------------------------
-            • Key Exchange: ECDH P-256 (NIST)
+            • Key Exchange: Hybrid PQC (ECDH P-256 + ML-KEM-768, FIPS 203)
             • Cipher Suite: AES-256-GCM
             • Voice/Video Transport: WebRTC DTLS-SRTP
             • Security Mode: ${SecurityModeManager.getMode(this).displayName}

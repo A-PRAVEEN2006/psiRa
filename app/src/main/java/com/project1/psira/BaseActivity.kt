@@ -38,6 +38,17 @@ open class BaseActivity : AppCompatActivity() {
         private val lockHandler = Handler(Looper.getMainLooper())
         private val lockRunnable = Runnable { isAppLocked = true }
         val systemDefaultProxySelector: ProxySelector? = ProxySelector.getDefault()
+
+        fun resolveSmartDestination(context: Context): Class<*> {
+            val auth = FirebaseAuth.getInstance()
+            val sharedPref = context.getSharedPreferences("PsiRaPrefs", Context.MODE_PRIVATE)
+            val autoCount = sharedPref.getInt("AUTO_LOGIN_COUNT", 0)
+            return if (auth.currentUser != null && autoCount < 10) {
+                NexusDashboardActivity::class.java
+            } else {
+                LoginActivity::class.java
+            }
+        }
     }
 
     private var initialThemeSignature: String = ""
@@ -55,6 +66,7 @@ open class BaseActivity : AppCompatActivity() {
         override fun onSensorChanged(event: android.hardware.SensorEvent?) {
             if (event == null || event.sensor.type != android.hardware.Sensor.TYPE_ACCELEROMETER) return
             if (this@BaseActivity is DisguiseActivity || this@BaseActivity is LoginActivity) return
+            if (SecurityModeManager.getMode(this@BaseActivity) == SecurityMode.STANDARD) return
 
             // z < -8.5 m/s^2 indicates phone is placed flat face-down
             val z = event.values[2]
@@ -108,11 +120,11 @@ open class BaseActivity : AppCompatActivity() {
         // Cancel any pending lock when coming back to foreground
         lockHandler.removeCallbacks(lockRunnable)
 
-        // If the app was locked while in background, force re-authentication or disguise
+        // If the app was locked while in background, force re-authentication (or disguise only in Stealth/Fortress)
         if (isAppLocked && this !is LoginActivity && this !is DisguiseActivity) {
             isAppLocked = false
-            val isCamouflage = NotificationHelper.isCamouflageEnabled(this)
-            val destination = if (isCamouflage) DisguiseActivity::class.java else LoginActivity::class.java
+            val isStealthOrFortress = SecurityModeManager.getMode(this) != SecurityMode.STANDARD
+            val destination = if (isStealthOrFortress) DisguiseActivity::class.java else LoginActivity::class.java
             startActivity(Intent(this, destination).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             })
