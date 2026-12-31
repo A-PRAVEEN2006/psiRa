@@ -1,41 +1,49 @@
-# PsiRa | Secure Communication Network
+# psiRa v4.2.0 | Secure Communication Network
 
-PsiRa is a privacy-focused Android application designed for secure data transmission, stealth messaging, and decentralized communications. It utilizes high-level encryption and WebRTC protocols to ensure that all user interactions remain strictly private and untraceable.
+psiRa is a cross-platform privacy-focused communication suite featuring **Hybrid Post-Quantum Encryption (ECDH P-256 + FIPS 203 ML-KEM-768)**, stealth/disguise modes, offline mesh messaging, encrypted WebRTC calls, and private local vaults across **Android** and **Web**.
 
-## Features
+## Architecture
 
-- **End-to-End Encryption**: Robust encryption for all messaging and data transfers.
-- **Secure WebRTC Communications**: Real-time voice and video capabilities powered by Stream-WebRTC.
-- **Biometric Authentication**: Secondary security layer using Android BiometricPrompt.
-- **Decentralized Cloud Integration**: Utilizes Firebase for real-time synchronization, secure authentication, and data storage.
-- **Privacy-First Architecture**: Designed to minimize the digital footprint and maintain local data integrity.
+| Module | Stack | Purpose |
+| :--- | :--- | :--- |
+| `:app` | Kotlin, Android (API 26–34, JVM 17), Material, WebRTC, BouncyCastle | Android app (chat, calls, stealth disguises, media/notes vaults, Spectre mesh, FaceFeed) |
+| `:shared` | Kotlin Multiplatform (JVM 17) | Single source of truth for `PsiraCipher`, `PsiRaConverter`, `SymmetricRatchet`, models, `StealthUnlockEvaluator`, `UiState`, and `PsiRaError` (`PSI-*-*`) taxonomy |
+| `web/` | React, TypeScript, Vite, `@noble/post-quantum` | Companion psiRa Web App with QR device pairing, Hybrid PQC chat, WebRTC calls, and Zolio-style Notes Vault |
+| `functions/` | Firebase Cloud Functions v2 (Node.js) | `approveWebLogin` custom-token pairing & `getTurnCredentials` short-lived TURN REST credentials |
+| `admin/` | HTML/JS | Overwatch C2 & moderation console |
 
-## Technical Specification
+## Key Features
 
-- **Development Platform**: Android
-- **Communication Protocol**: WebRTC (via Stream-WebRTC)
-- **Cloud Infrastructure**: Firebase (Database, Auth, Messaging, Storage)
-- **Security**: Biometric authentication & custom encryption layers
-- **UI Framework**: XML Layouts & Android Material Components
-- **Minimum SDK**: Android 8.0 (API 26)
-- **Target SDK**: Android 14 (API 34)
+- **Hybrid Post-Quantum E2EE**: ECDH P-256 + ML-KEM-768 (FIPS 203) combined via HKDF-SHA256 (`psiRa-hybrid-pqc-v1`) with AES-256-GCM.
+- **Safety Numbers & TOFU Key-Change Detection**: Canonical 60-digit fingerprints & QR verification payloads matching across Android and Web.
+- **Per-Group PQC Key Wrapping & Rotation**: `GroupKeyManager.rotateGroupKey()` rotates 256-bit group keys and clears removed members.
+- **Stealth & Disguise Modes**: Normal and Stealth modes, app icon cloaks (Clock, Calculator, Pulse Games), panic wipe, exponential lockout, and face-down flip lock.
+- **Offline P2P & Spectre Mesh**: Bluetooth/Nearby/Wi-Fi Direct chat and ordered store-and-forward Dead Drop relay with TTL expiration, SHA-256 deduplication, and hop limits.
+- **Encrypted WebRTC Calls**: Voice and video calls with Firebase signaling, STUN/TURN support, and short-lived TURN credential endpoint.
+- **Private Media & Notes Vaults**: Keystore-backed encrypted local media viewer (Media3 ExoPlayer) and encrypted paper-style Notes Vault.
+- **Steganography & FaceFeed**: Carrier PNG/BMP steganography, expanding comms capsule, Secure Terminal UI, and per-message PsiRa encoding toggle.
 
-## Getting Started
+## Development & Testing
 
-### Prerequisites
+```bash
+# Run shared KMP unit tests
+./gradlew :shared:jvmTest --console=plain
 
-- Android Studio.
-- JDK 11+.
-- A standard Firebase configuration file (`google-services.json`) configured with your project's credentials.
+# Run Android unit tests
+./gradlew :app:testDebugUnitTest --console=plain
 
-### Installation
+# Build Android debug APK (requires app/google-services.json)
+./gradlew :app:assembleDebug --console=plain
 
-1. Clone the repository.
-2. Add your `google-services.json` to the `app/` directory.
-3. Build the project using Gradle:
-   ```bash
-   ./gradlew assembleDebug
-   ```
+# Run Web tests and build
+cd web && npm test && npm run build
+```
+
+See [docs/FEATURE_REGISTRY.md](docs/FEATURE_REGISTRY.md) and [docs/SECURITY_HARDENING_CHECKLIST.md](docs/SECURITY_HARDENING_CHECKLIST.md) for invariants and live deployment hardening steps.
+
+## License
+
+Proprietary — **All Rights Reserved**. See [LICENSE](LICENSE) for details.
 
 ---
 © 2026 PRIME X Stealth Security Division. All rights reserved.
