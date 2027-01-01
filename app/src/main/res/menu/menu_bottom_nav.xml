@@ -10,7 +10,8 @@
         android:title="Groups" />
     <item
         android:id="@+id/nav_home"
-        android:title="" />
+        android:icon="@drawable/ic_vec_compass"
+        android:title="Dashboard" />
     <item
         android:id="@+id/nav_death_note"
         android:icon="@drawable/ic_vec_shield"

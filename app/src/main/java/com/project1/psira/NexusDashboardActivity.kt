@@ -174,10 +174,6 @@ class NexusDashboardActivity : BaseActivity() {
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNav)
         bottomNav.selectedItemId = R.id.nav_home
 
-        findViewById<View>(R.id.fabCenterDashboard)?.setOnClickListener {
-            // Already on Dashboard
-        }
-
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> true

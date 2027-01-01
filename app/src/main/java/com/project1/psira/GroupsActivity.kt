@@ -99,10 +99,6 @@ class GroupsActivity : BaseActivity() {
         // Bottom Nav Listeners
         val bottomNav: BottomNavigationView = findViewById(R.id.bottomNavGroups)
         bottomNav.selectedItemId = R.id.nav_groups
-        findViewById<android.view.View>(R.id.fabCenterDashboard)?.setOnClickListener {
-            startActivity(Intent(this, NexusDashboardActivity::class.java))
-            finish()
-        }
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> {

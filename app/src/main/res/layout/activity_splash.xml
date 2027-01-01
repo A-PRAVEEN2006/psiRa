@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#000000">
 
+    <VideoView
+        android:id="@+id/splashVideo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center" />
+
     <ImageView
-        android:id="@+id/splashLogo"
+        android:id="@+id/splashLogoFallback"
         android:layout_width="240dp"
         android:layout_height="240dp"
-        android:layout_centerInParent="true"
+        android:layout_gravity="center"
         android:src="@drawable/psira_logo_hero"
         android:scaleType="fitCenter"
         android:contentDescription="psiRa Logo"
-        android:alpha="0.0" />
+        android:visibility="gone" />
 
-</RelativeLayout>
+</FrameLayout>

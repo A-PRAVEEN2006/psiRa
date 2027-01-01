@@ -17,10 +17,6 @@ class VaultActivity : BaseActivity() {
 
         val bottomNav: BottomNavigationView = findViewById(R.id.bottomNavigationView)
         bottomNav.selectedItemId = R.id.nav_death_note
-        findViewById<android.view.View>(R.id.fabCenterDashboard)?.setOnClickListener {
-            startActivity(Intent(this, NexusDashboardActivity::class.java))
-            finish()
-        }
 
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {

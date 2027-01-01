@@ -20,8 +20,8 @@ android {
         applicationId = "com.project1.psira"
         minSdk = 26
         targetSdk = 34
-        versionCode = 363
-        versionName = "4.4.0"
+        versionCode = 364
+        versionName = "4.4.1"
         multiDexEnabled = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
